@@ -51,10 +51,10 @@
         function getLocation() {
             console.log('jalan');
             
-        if (navigator.geolocation) {
-            console.log(navigator.geolocation);
-            
-            navigator.geolocation.getCurrentPosition(showPosition, showError);
+            if (navigator.geolocation) {
+                console.log(navigator.geolocation);
+                
+                navigator.geolocation.getCurrentPosition(showPosition, showError);
             } else { 
                 console.log("Geolocation is not supported by this browser.");
                 
