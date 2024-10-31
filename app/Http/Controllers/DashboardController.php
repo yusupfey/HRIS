@@ -48,10 +48,15 @@ class DashboardController extends Controller
 
         date_default_timezone_set('Asia/Jakarta');
         $checkExist = Absen::where('schd_id', $request->schd_id)->where('type', $type)->first();
+        $checkExistAbsenMasuk = Absen::where('schd_id', $request->schd_id)->where('type', 1)->first();
         if(isset($checkExist)){
             $code = 400;
             $message = 'Gagal';
-            $resdata = $checkExist->in_date;
+            $resdata = 'Data tidak dapat di proses, Anda telah melakukan absen pukul'.$checkExist->in_date;
+        }elseif($type == 2 && !isset($checkExistAbsenMasuk)){
+            $code = 400;
+            $message = 'Gagal';
+            $resdata = 'Anda Belum Melakukan Absen Masuk !';
         }else{
             $indate = date('Y-m-d H:i:s');
             $data['uuid_karyawan'] = Session::get('uuid');
@@ -65,7 +70,11 @@ class DashboardController extends Controller
 
             $code = 200;
             $message = 'Berhasil';
-            $resdata = $indate;
+            $type == 1 ?
+            $resdata = 'Terimakasih, Kehadiran anda tercatat pada pukul '.$indate
+            :
+            $resdata = 'Terimakasih, Jam pulang anda tercatat pada pukul '.$indate;
+
         }
 
 
@@ -78,6 +87,6 @@ class DashboardController extends Controller
                 'data'=> $resdata   
 
             ]
-        ]);
+        ], $code);
     }
 }

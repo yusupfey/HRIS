@@ -18,7 +18,7 @@ return new class extends Migration
             $table->dateTime('in_date');
             $table->integer('schd_id');
             $table->text('latlong');
-            $table->text('remark');
+            $table->text('remark')->nullable();
 
 
             $table->timestamps();

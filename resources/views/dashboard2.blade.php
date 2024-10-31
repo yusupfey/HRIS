@@ -13,49 +13,55 @@
                     <div class="col-md-6">
                         <div id="map" class="custom-map"></div>
                     </div>
-                    <div class="col-md-6 d-flex flex-column justify-content-center align-items-center mb-4 mb-md-0">
-                        <div>
-                         <div class="text-left mb-1 mt-md-0">
-                            <input type="hidden" id="schd_id" value="{{$data->id}}">
-                            <div class="text-muted" style="font-size: 12px;font-weight:bold">{{$data->name}}</div>
-                             <div style="font-size: 22px;font-weight:bold">{{$data->tanggal}}</div>
-                         </div>
-                            <div class="d-flex justify-content-center mb-3" style="margin-top:50px;">
-                                <div class="m-1 text-center text-dark">
-                                    <div class="display-6">--:--</div>
-                                    <button class="btn btn-primary" onclick="absen('checkin')" style=" color:#ffffff;font-size:20px;font-family:'Times New Roman', Times, serif;font-weight:bold">Masuk</button>
-                                </div>
-                                <div class="m-1 text-center text-dark">
-                                    <div class="display-6">--:--</div>
-                                    <button class="btn btn-danger" onclick="absen('checkout')" style="font-size: 20px;font-family:'Times New Roman', Times, serif;font-weight:bold">Pulang</button>
-                                </div>  
+                    @if($data)
+                        <div class="col-md-6 d-flex justify-content-center align-items-center mb-4 mb-md-0">
+                            <div>
+                            <div class="text-left mb-1 mt-2">
+                                <input type="hidden" id="schd_id" value="{{$data->id}}">
+                                <div class="text-muted" style="font-size: 12px;font-weight:bold">{{$data->name}}</div>
+                                <div style="font-size: 22px;font-weight:bold">{{$data->tanggal}}</div>
                             </div>
-                            <div class="d-flex justify-content-center ">
-                                <div class="m-1 text-center text-white">
-                                    <ul class="d-flex  justify-content-center align-items-center nav nav-tabs nav-justified bg-light border-bottom" style="border-radius: .25rem;">
-                                        <li class="nav-item mx-2 py-2">
-                                            <a class="nav-link text-success py-3" href="/cuti" style="background-color: #e6f9e6;">
-                                                <span class="bi bi-calendar2-week"></span>
-                                                <div style="font-size: 10px;">Cuti</div>
-                                            </a>
-                                        </li>
-                                        <li class="nav-item mx-2 py-2">
-                                            <a class="nav-link text-success py-2" href="#" style="background-color: #e6f9e6;">
-                                                <span class="bi bi-calendar2-x"></span>
-                                                <div style="font-size: 10px;">Ubah jadwal</div>
-                                            </a>
-                                        </li>
-                                        <li class="nav-item mx-2 py-4" >
-                                            <a class="nav-link text-success py-3" href="/myjadwal/{{ session('uuid') }}" style="background-color: #e6f9e6;">
-                                                <span class="bi bi-calendar2-week"></span>
-                                                <div style="font-size: 10px;"> Jadwal</div>
-                                            </a>
-                                        </li>
-                                    </ul>
+                                <div class="d-flex justify-content-center mb-3" style="margin-top:50px;">
+                                    <div class="m-1 text-center text-dark">
+                                        <div class="display-6">--:--</div>
+                                        <button class="btn btn-primary" onclick="absen('checkin')" style=" color:#ffffff;font-size:20px;font-family:'Times New Roman', Times, serif;font-weight:bold">Masuk</button>
+                                    </div>
+                                    <div class="m-1 text-center text-dark">
+                                        <div class="display-6">--:--</div>
+                                        <button class="btn btn-danger" onclick="absen('checkout')" style="font-size: 20px;font-family:'Times New Roman', Times, serif;font-weight:bold">Pulang</button>
+                                    </div>  
+                                </div>
+                                <div class="d-flex justify-content-center ">
+                                    <div class="m-1 text-center text-white">
+                                        <ul class="d-flex  justify-content-center align-items-center nav nav-tabs nav-justified bg-light border-bottom" style="border-radius: .25rem;">
+                                            <li class="nav-item mx-2 py-2">
+                                                <a class="nav-link text-success py-3" href="/cuti" style="background-color: #e6f9e6;">
+                                                    <span class="bi bi-calendar2-week"></span>
+                                                    <div style="font-size: 10px;">Cuti</div>
+                                                </a>
+                                            </li>
+                                            <li class="nav-item mx-2 py-2">
+                                                <a class="nav-link text-success py-2" href="#" style="background-color: #e6f9e6;">
+                                                    <span class="bi bi-calendar2-x"></span>
+                                                    <div style="font-size: 10px;">Ubah jadwal</div>
+                                                </a>
+                                            </li>
+                                            <li class="nav-item mx-2 py-4" >
+                                                <a class="nav-link text-success py-3" href="/myjadwal/{{ session('uuid') }}" style="background-color: #e6f9e6;">
+                                                    <span class="bi bi-calendar2-week"></span>
+                                                    <div style="font-size: 10px;"> Jadwal</div>
+                                                </a>
+                                            </li>
+                                        </ul>
+                                    </div>
                                 </div>
                             </div>
                         </div>
+                    @else
+                    <div class="col-md-6 d-flex align-items-center justify-content-center p-5">
+                        <div class="font-weight-bold">Tidak ada Jadwal</div>
                     </div>
+                    @endif
                 </div>
             </div>
          </div>
@@ -161,7 +167,7 @@
                             radius: 50
                         }).addTo(map).bindPopup("RSIA Kenari Graha Medika Area.")
         
-                    }, 300);
+                    }, 1000);
             }
             function isOutsideCircle(latlng, circle) {
                 var circleLatLng = circle.getLatLng();
@@ -201,12 +207,15 @@
                     success:function(res){
                         if(res.response.metadata.code == 200){
                             type == 'checkin' ?
-                            alert('Terimakasih, Kehadiran anda tercatat pada pukul '+res.response.data)
+                            alert(res.response.data)
                             :
-                            alert('Terimakasih, Jam pulang anda tercatat pada pukul '+res.response.data)
-                        }else if(res.response.metadata.code == 400){
-                            alert('Data tidak dapat di proses, Anda telah melakukan absen pukul '+res.response.data)
+                            alert(res.response.data)
                         }
+                        
+                    },
+                    error:function(res){
+                        console.log(res);
+                        alert(res.responseJSON.response.data)
                         
                     }
                 })
