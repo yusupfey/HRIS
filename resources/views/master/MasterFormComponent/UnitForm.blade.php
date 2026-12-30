@@ -9,10 +9,10 @@
                     <div class="col-md-6">
                         <div class="form-group">
                             <input type="hidden" readonly name="mode" class="form-control" value="{{Request::segment(4) == null ? 'input' : 'update'}}">
-                            <input type="hidden" name="id" class="form-control" value="">
+                            <input type="hidden" name="id" class="form-control" value="{{Request::segment(4) == null ? '' : Request::segment(4)}}">
                             
                             <label for="">Unit</label>
-                            <input type="text" name="name" class="form-control" value="">
+                            <input type="text" name="name" class="form-control" value="{{Request::segment(4) == null ? '' : $data["unit"]->name}}">
                             <span class="text-danger" id="name"></span>
                         </div>
                         <div class="form-group">
@@ -20,7 +20,7 @@
                             <select name="kepala_unit" class="form-control select2">
                                 <option value="">Pilih Karu</option>
                                 @foreach ($data['employe'] as $item)
-                                    <option value="{{$item->uuid}}">{{$item->name}}</option>
+                                    <option {{ Request::segment(4) != null ? $data["unit"]->kepala_unit == $item->uuid ? "selected":'':"" }} value="{{$item->uuid}}">{{$item->name}}</option>
                                 @endforeach
                             </select>
                         </div>

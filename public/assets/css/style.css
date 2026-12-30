@@ -9,12 +9,15 @@
 /*--------------------------------------------------------------
 # General
 --------------------------------------------------------------*/
+
 :root {
   scroll-behavior: smooth;
 }
 
 body {
-  font-family: "Open Sans", sans-serif;
+  /* font-family: "Open Sans", sans-serif;
+  */
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
   background: #f6f9ff;
   color: #444444;
 }

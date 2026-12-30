@@ -2,6 +2,7 @@
 
 namespace App\View\Components;
 
+use App\Models\Employee;
 use Illuminate\View\Component;
 use Illuminate\View\View;
 
@@ -12,6 +13,8 @@ class MainLayout extends Component
      */
     public function render(): View
     {
-        return view('layouts.main');
+
+        return view('layouts.localmain');
+        // return view('layouts.pub-main');
     }
 }

@@ -13,9 +13,12 @@ class User extends Authenticatable
 
     protected $fillable = [
         'name',
+        'username',
         'email',
         'password',
         'uuid',
+        'Emp_GID',
+        'inactive_date'
     ];
 
     protected $hidden = [
@@ -31,14 +34,14 @@ class User extends Authenticatable
         ];
     }
 
-    protected static function boot()
-    {
-        parent::boot();
-        // matikan ini kalo mau nge seeder bundel
-        // static::creating(function ($model) {
-        //     $model->uuid = Str::uuid(36);
-        // });
-    }
+    // protected static function boot()
+    // {
+    //     parent::boot();
+    //     // matikan ini kalo mau nge seeder bundel
+    //     static::creating(function ($model) {
+    //         $model->uuid = Str::uuid(36);
+    //     });
+    // }
 
     public function employee()
     {

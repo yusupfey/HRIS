@@ -7,8 +7,11 @@
     "require": {
         "php": "^8.2",
         "laravel/framework": "^11.9",
+        "laravel/sanctum": "^4.0",
         "laravel/tinker": "^2.9",
+        "maatwebsite/excel": "^3.1",
         "predis/predis": "^2.2",
+        "simplesoftwareio/simple-qrcode": "4.0",
         "stevebauman/location": "^7.3",
         "torann/geoip": "^3.0",
         "yajra/laravel-datatables-oracle": "^11.0"
