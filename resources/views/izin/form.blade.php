@@ -9,8 +9,14 @@
         <div class="alert alert-danger">{{ $message }}</div>
 
         @enderror
-        <form id="izinForm" action="{{ route('izin.form') }}" method="POST">
+        <form id="izinForm" action="{{ route('izin.store') }}" method="POST">
             @csrf
+            <div class="mb-3" hidden>
+                <label for="uuid" class="form-label">UUID</label>
+                <input type="text" class="form-control" id="uuid" name="uuid" disabled
+                value="{{ Auth::user()->name}}" readonly>
+
+            </div>
             <div class="row mb-3">
                 <div class="col-md-6">
                     <div class="form-group">
@@ -25,22 +31,12 @@
                     </div>
                 </div>
             </div>
-
-            <div class="mb-3">
-                <label for="uuid" class="form-label">UUID</label>
-                <input type="text" class="form-control" id="uuid" name="uuid" disabled
-                       @if(isset($employee)) value="{{ $employee->uuid }}" @endif>
-            </div>
-
             <div class="mb-3">
                 <label for="alasan" class="form-label">Alasan</label>
                 <textarea class="form-control" id="alasan" name="alasan" rows="3" required></textarea>
             </div>
 
-            <div class="mb-3">
-                <label for="alamat" class="form-label">Alamat</label>
-                <textarea class="form-control" id="alamat" name="alamat" rows="3">@if(isset($employee)){{ $employee->alamat }}@endif</textarea>
-            </div>
+           
 
             <div class="mb-3">
                 <label for="notelp" class="form-label">No Telp</label>
@@ -48,40 +44,16 @@
                        @if(isset($employee)) value="{{ $employee->no_telp }}" @endif>
             </div>
 
-            <div class="row mb-4">
-                {{-- <div id="units-container" class="col-md-6 ">
-                    <label for="units" class="form-label">Units</label>
-                    <select name="units[]" id="units" class="form-select form-select-sm" multiple aria-label="Pilih Unit">
-                        @foreach($units as $unit)
-                            <option value="{{ $unit->id }}">{{ $unit->id }}</option>
-                        @endforeach
-                    </select>
-                </div> --}}
-                {{-- <div class="col-md-6">
-                    <label for="" class="form-label">Unit Names</label>
-                    <select name="" id="" class="form-select form-select-sm" multiple aria-label="Pilih Unit" disabled>
-                        @foreach($units as $unit)
-                            <option value="{{ $unit->id }}">{{ $unit->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="col-md-6">
-                    <label for="" class="form-label">Kepala Unit</label>
-                    <select name="" id="" class="form-select form-select-sm" multiple aria-label="Pilih Unit" disabled>
-                        @foreach($units as $unit)
-                            <option value="{{ $unit->id }}">{{ $unit->kepala_unit }}</option>
-                        @endforeach
-                    </select>
-                </div> --}}
+            
+            <div class="row mb-4 g-3">
                 @foreach ($units as $item)
-                <div class="col-md-6">
-                    <label for="">{{$item->name}}</label>
-                    <select name="persetujuan[]" id="" class="form-control" aria-label="Pilih Unit" >
+                    <div class="col-md-6">
+                        <label class="form-label text-primary">{{ $item->nama_unit }}</label>
+                        <select name="persetujuan[]" class="form-select bg-white fw-semibold" style="pointer-events: none;" readonly>
                             <option value="{{ $item->kepala_unit }}">{{ $item->nama_karyawan }}</option>
-                    </select>
-                 </div>
+                        </select>
+                    </div>
                 @endforeach
-
             </div>
             <div class="text-right">
                 <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#confirmModal">

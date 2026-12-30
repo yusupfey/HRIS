@@ -1,0 +1,79 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\Auth\LoginRequest;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+
+
+class authMobileController extends Controller
+{
+   public function store(LoginRequest $request)
+    {
+        try {
+            $request->authenticate();
+
+            $user = User::where('username', $request->username)
+            ->whereNull('inactive_date')
+            ->first();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Berhasil',
+                'data' => [
+                    'login_id' => $user->uuid,
+                    'user_code' => $user->username,
+                    'user_name' => $user->name,
+                    'emp_gid' => $user->Emp_GID,
+                    'avatar' => 'Avatar.png'
+                ]
+            ], 200);
+
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Username atau password salah'
+            ], 401);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Terjadi kesalahan pada server'
+            ], 500);
+        }
+    }
+    public function UbahPassword(Request $request){
+        $data = User::where('username', $request->username)->first();
+        // return $data;
+        if(!Hash::check($request->old_password, $data->password)){
+            return response()->json([
+                'code'=>400,
+                'message'=>"Password Lama tidak cocok",
+            ],400);
+        }
+        if($request->new_password !== $request->conf_password){
+            return response()->json([
+                'code'=>400,
+                'message'=>"Konfirmasi password gagal, data tidak cocok",
+            ],400);
+        }
+        if($request->new_password =="" || $request->conf_password ==""){
+            return response()->json([
+                'code'=>400,
+                'message'=>"Data harus diisi",
+            ],400);
+        }
+
+        $user = User::where('uuid', $data->uuid)->update([
+            'password' => Hash::make($request->new_password),
+        ]);
+        return response()->json([
+            'code'=>200,
+            'message'=>"Berhasil",
+        ],200);
+        return $data;
+    }
+}

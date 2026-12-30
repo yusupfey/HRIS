@@ -101,8 +101,15 @@ class masterController extends Controller
                     $data['detail'] = DB::table('menus')->where('header_id', $id)->get();
                     // dd($data['detail']);
                     return view('master/index', compact('data'));
-                    
                     break;
+                case 'unit':
+                        $data['title'] = 'Master Unit';
+                        $data['employe'] = Employee::get();
+                        $data['unit'] = Unit::where('id', $id)->first();
+
+                        // dd($data['employe']);
+                        return view('master/index', compact('data'));
+                        break;
                 case 'reference':
                     $data['title'] = 'Master Reference';
                     $data['satuan'] = Reference::get();
@@ -353,6 +360,20 @@ class masterController extends Controller
                 } catch (\Throwable $th) {
                     return response()->json(['code'=>200,'error'=>$th]);
                 }
+            }
+            if($section ==='unit'){
+                $validation = Validator::make($req->all(), [
+                    'name' => ['Required'],
+                    'kepala_unit' => ['Required'],
+                ]);
+                if($validation->fails()){
+                    return response()->json(['code'=>422,'errors'=>$validation->errors()]);
+                }
+                Unit::where('id', $req->id)->update([
+                    'name'=>$req->name,
+                    'kepala_unit'=>$req->kepala_unit,
+                ]);
+                return response()->json(['code'=>200,'messege'=>'Berhasil'],200);
             }
         }
 

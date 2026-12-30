@@ -11,5 +11,16 @@ class Unit extends Model
     protected $guarded = [
         'id'
     ];
+
+    public function dUnits()
+    {
+        return $this->hasMany(DUnits::class, 'id_unit', 'id');
+    }
+    public function Employee()
+    {
+        return $this->belongsTo(Employee::class, 'id_unit', 'id');
+    }
+    
+    
 }
 

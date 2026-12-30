@@ -21,18 +21,51 @@ class AuthenticatedSessionController extends Controller
         return view('auth.login');
     }
 
-    /**
-     * Handle an incoming authentication request.
-     */
     public function store(LoginRequest $request): RedirectResponse
     {
-        $request->authenticate();
+        try {
+        
+            $request->authenticate();
+            $request->session()->regenerate();
+            // $data = User::with(['employee','employee.unit'])->where('username', $request->username)->first();
+            $data = Auth::user();
+            // dd($data);
+            // $request->session()->put('foto', $data->employee->photo);
+            $request->session()->put('uuid', $data->uuid);
+            // $request->session()->put('unit', $data->employee->unit->name);
+            // Auth::user()->load('employee');
+            return redirect()->intended(route('dashboard2', absolute: false));
+        } catch (\Exception $e) {
+        
+            return redirect()->back()->with('error', 'Username atau password salah!');
+        }
+            // try {
+            //     $request->authenticate();
+            //     $request->session()->regenerate();
 
-        $request->session()->regenerate();
-        $data=User::where('email', $request->email)->first();
-        $request->session()->put('uuid', $data->uuid);
-        return redirect()->intended(route('dashboard', absolute: false));
+            //     $user = Auth::user()->load('employee');
+
+            //     // 🔥 simpan ke session (kalau memang perlu)
+            //     $request->session()->put('uuid', $user->uuid);
+            //     $request->session()->put('unit_id', $user->employee->id_unit ?? null);
+            //     $request->session()->put('unit_name', $user->employee->unit->name ?? null);
+
+            //     return redirect()->intended(route('dashboard2', absolute: false));
+
+            // } catch (\Exception $e) {
+            //     return redirect()->back()->with('error', 'Username atau password salah!');
+            // }
     }
+
+    // public function store(LoginRequest $request): RedirectResponse
+    // {
+    //     $request->authenticate();
+
+    //     $request->session()->regenerate();
+    //     $data=User::where('email', $request->email)->first();
+    //     $request->session()->put('uuid', $data->uuid);
+    //     return redirect()->intended(route('dashboard2', absolute: false));
+    // }
 
     /**
      * Destroy an authenticated session.

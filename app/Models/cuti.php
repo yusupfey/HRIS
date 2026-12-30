@@ -19,8 +19,16 @@ class cuti extends Model
         'tanggal',
         'karyawan_pengganti',
         'keterangan',
-        'approved-pengganti',
+        'approved_pengganti',
         'status',
         'inactive_date',
     ];
+    public function DetailCuti()
+    {
+        return $this->hasMany(d_cuti::class, 'id_cuti', 'id');
+    }
+    public function employee()
+    {
+        return $this->belongsTo(Employee::class, 'uuid_karyawan', 'uuid');
+    }
 }
