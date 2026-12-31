@@ -77,27 +77,6 @@ class MonitoringController extends Controller
                 DB::raw('
                     e.jatah_cuti - COALESCE(SUM(c.jumlah), 0)
                     as sisa_cuti
-                '),
-
-                DB::raw('
-                    (
-                        SELECT COALESCE(
-                            JSON_ARRAYAGG(
-                                JSON_OBJECT(
-                                    "id", dc.id,
-                                    "id_cuti", dc.id_cuti,
-                                    "tanggal_cuti", dc.tanggal_cuti
-                                )
-                            ),
-                            JSON_ARRAY()
-                        )
-                        FROM d_cuti dc
-                        INNER JOIN cuti c2
-                            ON c2.id = dc.id_cuti
-                        WHERE c2.uuid_karyawan = e.uuid
-                        AND YEAR(c2.tanggal) = ' . (int) $year . '
-                        AND c2.status <> 9
-                    ) as cuti
                 ')
             );
 
@@ -146,8 +125,19 @@ class MonitoringController extends Controller
         | Decode JSON
         |--------------------------------------------------------------------------
         */
-        $data->transform(function ($item) {
-            $item->cuti = json_decode($item->cuti, true) ?? [];
+        $data->transform(function ($item) use ($year) {
+            $item->cuti = DB::table('d_cuti')
+                ->join('cuti', 'cuti.id', '=', 'd_cuti.id_cuti')
+                ->where('cuti.uuid_karyawan', $item->uuid)
+                ->whereYear('cuti.tanggal', $year)
+                ->where('cuti.status', '<>', 9)
+                ->select('d_cuti.id', 'd_cuti.id_cuti', 'd_cuti.tanggal_cuti')
+                ->get()
+                ->map(fn ($c) => [
+                    'id' => $c->id,
+                    'id_cuti' => $c->id_cuti,
+                    'tanggal_cuti' => $c->tanggal_cuti,
+                ])->all();
 
             return $item;
         });
@@ -203,9 +193,9 @@ class MonitoringController extends Controller
         INNER JOIN shifts s 
             ON s.id = w.shift_id
 
-        WHERE DATE(a.in_date) = '$date'
+        WHERE DATE(a.in_date) = ?
 
-        GROUP BY 
+        GROUP BY
             e.uuid,
             e.name,
             s.name,
@@ -213,7 +203,7 @@ class MonitoringController extends Controller
             s.checkout_time
 
         ORDER BY e.name ASC
-    ");
+    ", [$date]);
         return $data;
     }
     function filterGenerate($filter, $prompt){
@@ -231,19 +221,23 @@ class MonitoringController extends Controller
         $type      = $request->type;
 
         $filter = null;
+        $bindings = [];
 
         if ($enddate != null || $startdate != null) {
             if ($enddate != null && $startdate != null) {
-                $filter = "w.tanggal BETWEEN '$startdate' AND '$enddate'";
+                $filter = "w.tanggal BETWEEN ? AND ?";
+                $bindings = [$startdate, $enddate];
             } else {
                 $date = $enddate ?? $startdate;
-                $filter = "w.tanggal = '$date'";
+                $filter = "w.tanggal = ?";
+                $bindings = [$date];
             }
         }
 
-        $filter = $unit
-            ? $this->filterGenerate($filter, "u.id=$unit")
-            : $filter;
+        if ($unit) {
+            $filter = $this->filterGenerate($filter, "u.id = ?");
+            $bindings[] = $unit;
+        }
 
         /*
         |--------------------------------------------------------------------------
@@ -348,7 +342,7 @@ class MonitoringController extends Controller
             ORDER BY
                 w.tanggal ASC,
                 e.name ASC
-        ");
+        ", $bindings);
 
         return $data;
     }
@@ -442,19 +436,25 @@ class MonitoringController extends Controller
         $type =$request->type;
         
         $filter = null;
+        $bindings = [];
         if($enddate != null || $startdate != null){
             if($enddate != null && $startdate != null){
-                $filter = "w.tanggal BETWEEN '$startdate' AND '$enddate'";
+                $filter = "w.tanggal BETWEEN ? AND ?";
+                $bindings = [$startdate, $enddate];
             }else{
                 $date = $enddate ?? $startdate;
-                $filter = "w.tanggal = '$date'";
+                $filter = "w.tanggal = ?";
+                $bindings = [$date];
             }
         }
 
         // $filter = "w.tanggal BETWEEN $startdate AND $enddate";
         
 
-        $filter = $unit ? $this->filterGenerate($filter, "u.id=$unit"):$filter;
+        if ($unit) {
+            $filter = $this->filterGenerate($filter, "u.id = ?");
+            $bindings[] = $unit;
+        }
         // $filter = $type ? $this->filterGenerate($filter, "a.type=$type"):$filter;
         // dd($filter);
         $data = DB::select("SELECT      
@@ -475,7 +475,7 @@ class MonitoringController extends Controller
         WHERE $filter
         GROUP BY  e.name, unit -- ,  DATE_FORMAT(w.tanggal, '%Y-%m')
         ORDER BY unit, e.name; 
-        ");
+        ", $bindings);
         return $data;
     }
     public function bulanan_data_export(Request $request)
@@ -528,10 +528,10 @@ class MonitoringController extends Controller
         $uuid =  Session::get('uuid');
         $chartSchedule = DB::select("select s.name as name, COUNT(s.name) as value  from worksheadules w 
         INNER JOIN shifts s ON w.shift_id = s.id
-        where uuid_employees = '$uuid'
-        AND MONTH(w.tanggal) = $req->month
-        AND YEAR (w.tanggal) = $req->year
-        group by s.name");
+        where uuid_employees = ?
+        AND MONTH(w.tanggal) = ?
+        AND YEAR (w.tanggal) = ?
+        group by s.name", [$uuid, $req->month, $req->year]);
 
         return $chartSchedule;
     }

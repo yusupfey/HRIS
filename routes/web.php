@@ -30,18 +30,6 @@ use App\Http\Controllers\UserProfileController;
 Route::get('/', function () {
     return redirect()->route('login');
 });
-Route::get('/session', function () {
-    $data=Session::all();
-    return $data;
-    });
-
-Route::get('/getlocation', function(){
-    // $position = Location::get('192.168.103.81');
-    // $position = $request->getIp();
-    // $position = GeoIP::getLocation();
-    $position=$_SERVER['REMOTE_ADDR'];
-    dd($position);
-});
 Route::get('/getlokasi', [ProfileController::class, 'testLokasi']);
 
 
@@ -72,7 +60,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/izin/store', [IzinController::class, 'store'])->name('izin.store');
     Route::get('/updateizin/{id}',[IzinController::class,'getupdate']);
     Route::post('/izin/proses/update/{id}', [IzinController::class, 'update'])->name('izin.update');
-    Route::get('/izin/delete/{id}', [IzinController::class, 'hapus'])->name('izin.destroy');
+    Route::delete('/izin/delete/{id}', [IzinController::class, 'hapus'])->name('izin.destroy');
 
 
 
@@ -87,15 +75,16 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/store', [cutiController::class, 'store'])->name('cuti.store');
     Route::post('/cuti/proses/update/{id}', [cutiController::class, 'update'])->name('cuti.update');
     Route::get('/formupdatee/{id}',[cutiController::class,'formupdatee']);
-    Route::get('/cuti/delete/{id}', [cutiController::class, 'hapus'])->name('cuti.destroy');
+    Route::delete('/cuti/delete/{id}', [cutiController::class, 'hapus'])->name('cuti.destroy');
     Route::get('/cuti/update-status/{id}', [cutiController::class, 'updateStatus'])->name('cuti.updateStatus');
 
     
     
 
-    Route::get('/users', [HisController::class, 'index']);
-    Route::post('/users/reset_password/{id}', [UserProfileController::class, 'ResetPassword'])->name('user.resetpassword');
-    Route::post('/storeUser', [HisController::class, 'storeUser']);
+    Route::get('/users', [HisController::class, 'index'])->middleware('role:direktur,admin');
+    Route::post('/users/reset_password/{id}', [UserProfileController::class, 'ResetPassword'])->middleware('role:direktur,admin')->name('user.resetpassword');
+    Route::post('/users/update-roles', [UserProfileController::class, 'updateRoles'])->middleware('role:direktur,admin')->name('user.update-roles');
+    Route::post('/storeUser', [HisController::class, 'storeUser'])->middleware('role:direktur,admin')->name('user.store');
     // employees
     Route::get('/employees', [EmployeeController::class, 'index'])->name('employees.index');
     Route::get('/employees/create/{uuid}', [EmployeeController::class, 'create'])->name('employees.create');
@@ -112,7 +101,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/tambahshift',[shiftController::class,'tambahshift']);
     Route::get('/formupdate/{id}',[shiftController::class,'formupdate']);
     Route::post('/shift/proses/input',[shiftController::class,'input']);
-    Route::get('/shift/delete/{id}', [ShiftController::class, 'hapus'])->name('shift.destroy');
+    Route::delete('/shift/delete/{id}', [ShiftController::class, 'hapus'])->name('shift.destroy');
     Route::post('/shift/proses/update',[shiftController::class,'update']);
 
     // work schedule //
@@ -128,7 +117,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/tukarshift/store', [UbahJadwalController::class, 'store'])->name('ubahjadwal.store');
     Route::get('/updateform/{id}',[UbahJadwalController::class,'getform']);
     Route::post('/ubahjadwal/update/{id}', [UbahjadwalController::class, 'update'])->name('ubhjdwal.update');
-    Route::get('/ubahjadwal/delete/{id}', [UbahJadwalController::class, 'hapus'])->name('ubahjadwal.destroy');
+    Route::delete('/ubahjadwal/delete/{id}', [UbahJadwalController::class, 'hapus'])->name('ubahjadwal.destroy');
 
     // Route::get('/ubahjadwal/{uuid}', [UbahJadwalController::class, 'show'])->name('ubahjadwal.show');
 
@@ -140,15 +129,11 @@ Route::middleware(['auth'])->group(function () {
     Route::post('formsakit/store',[SakitController::class,'store'])->name('sakit.store');
     Route::get('/update/{id}',[SakitController::class,'edit']);
     Route::post('/sakit/update/{id}', [SakitController::class, 'update'])->name('sakit.update');
-    Route::get('/sakit/delete/{id}', [SakitController::class, 'hapus'])->name('sakit.destroy');
+    Route::delete('/sakit/delete/{id}', [SakitController::class, 'hapus'])->name('sakit.destroy');
 
 
 
 
-
-    Route::get('/testing', function(){
-        return view('test');
-    });
 
     
 
@@ -164,23 +149,22 @@ Route::middleware(['auth'])->group(function () {
     // Route::get('/getEmployeesByUnit/{unit_id}', [cutiController::class,'getEmployeesByUnit']);
 
     // reference
-    Route::prefix('reference')->group(function(){
+    Route::prefix('reference')->middleware('role:direktur,admin')->group(function(){
         Route::get('{id}', [ReferenceController::class,'index']);
     });
-    Route::prefix('approve')->group(function(){
+    Route::prefix('approve')->middleware('role:direktur,admin,sdm,kepala_unit')->group(function(){
         Route::get('/', [ApproveController::class,'index']);
         Route::post('/data/{get}', [ApproveController::class,'data']);
         Route::post('/store/{answer}', [ApproveController::class,'store']);
     });
 
-    route::get('/logout-akun', function(){
-
+    Route::post('/logout-akun', function(){
         Session::flush(); // removes all session data
 
         return redirect('/');
     });
 
-    Route::prefix('master')->group(function(){
+    Route::prefix('master')->middleware('role:direktur,admin,sdm')->group(function(){
         Route::get('menu', [menuController::class, 'index']);
         Route::get('{data}', [masterController::class,'index']);
         Route::get('data/{section}', [masterController::class,'data']);
@@ -195,7 +179,7 @@ Route::middleware(['auth'])->group(function () {
 
     });
 
-    Route::prefix('monitoring')->group(function(){
+    Route::prefix('monitoring')->middleware('role:direktur,admin,sdm')->group(function(){
         Route::get('/', [MonitoringController::class, 'index']);
         Route::get('/cuti', [MonitoringController::class, 'cuti']);
         Route::get('/cuti/data', [MonitoringController::class, 'MonitoringCuti']);
@@ -203,12 +187,12 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/dashboard/schedule', [MonitoringController::class, 'chart']);
         Route::get('/dashboard/kedatangan', [MonitoringController::class, 'ChartKedatangan']);
     });
-    Route::prefix('export')->group(function(){
+    Route::prefix('export')->middleware('role:direktur,admin,sdm')->group(function(){
         Route::get('laporan/bulanan', [MonitoringController::class, 'bulanan_data_export']);
         Route::get('laporan/kehadiran', [MonitoringController::class, 'kehadiran_data_export']);
     });
     
-    Route::prefix('laporan')->group(function(){
+    Route::prefix('laporan')->middleware('role:direktur,admin,sdm')->group(function(){
         Route::get('/sisa_cuti', [MonitoringController::class, 'sisacuti']);
         Route::get('/list_sisacuti', [MonitoringController::class, 'list_sisacuti']);
         Route::get('/kehadiran', [MonitoringController::class, 'kehadiran']);
@@ -217,7 +201,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/bulanan/data', [MonitoringController::class, 'bulanan_data']);
     });
 
-    Route::prefix('payroll')->group(function(){
+    Route::prefix('payroll')->middleware('role:direktur,admin,sdm')->group(function(){
         Route::get('/', [PayrollController::class, 'index']);
         Route::get('/list', [PayrollController::class, 'PayrollByUser']);
         Route::get('/download/{id}', [PayrollController::class, 'download']);
@@ -227,7 +211,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/verify-password', [PayrollController::class, 'verify_password']);
 
     });
-    Route::prefix('periode')->group(function(){
+    Route::prefix('periode')->middleware('role:direktur,admin,sdm')->group(function(){
         Route::get('/', [PeriodController::class, 'data']);
         Route::get('/{id}', [PeriodController::class, 'show']);
         Route::post('/', [PeriodController::class, 'store']);
@@ -236,7 +220,7 @@ Route::middleware(['auth'])->group(function () {
     });
     
 });
-Route::get('/get/barcode',[UserProfileController::class,'barcode']);
+Route::middleware('auth')->get('/get/barcode',[UserProfileController::class,'barcode']);
 // Route::get('newemployees',[newemployeesController::class,'index'])->name('newemployees.index');
 // Route::post('create/employees',[newemployeesController::class,'create'])->name('create.employees');
 

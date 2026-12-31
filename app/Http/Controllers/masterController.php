@@ -30,7 +30,7 @@ class masterController extends Controller
                 //     'Level' => ['Required'],
                 // ]);
                 try {
-                    $validation = Validator::make($req->all(), [
+                    $validation = Validator::make($req->only(['name','href']), [
                         'name' => ['Required'],
                         'href' => ['Required'],
                     ]);
@@ -38,8 +38,8 @@ class masterController extends Controller
                         return response()->json(['code'=>422,'errors'=>$validation->errors()]);
                     }
                     try {
-                        Menu::create($req->all());
-    
+                        Menu::create($req->only(['name','href']));
+
                         return response()->json(['code'=>200,'messege'=>'Berhasil'],200);
                     } catch (\Throwable $th) {
                         return response()->json(['code'=>200,'error'=>$th]);
@@ -49,7 +49,7 @@ class masterController extends Controller
                 }
             }
             if($section ==='menu'){
-                $validation = Validator::make($req->all(), [
+                $validation = Validator::make($req->only(['name','href','icon']), [
                     'name' => ['Required'],
                     'href' => ['Required'],
                     'icon' => ['Required'],
@@ -60,7 +60,7 @@ class masterController extends Controller
                     return response()->json(['code'=>422,'errors'=>$validation->errors()]);
                 }
                 try {
-                    Menu::create($req->all());
+                    Menu::create($req->only(['name','href','icon']));
 
                     return response()->json(['code'=>200,'messege'=>'Berhasil'],200);
                 } catch (\Throwable $th) {
@@ -266,12 +266,12 @@ class masterController extends Controller
             if($section ==='menu_d'){
                 try {
                     DB::statement("EXEC sp_update_menu_D 
-                    @ID=$req->ID, 
-                    @Name='$req->Name', 
-                    @href='$req->Href',
-                    @level='$req->Level',
-                    @up_user='$user'
-                    ");
+                    @ID=?,
+                    @Name=?,
+                    @href=?,
+                    @level=?,
+                    @up_user=?
+                    ", [$req->ID, $req->Name, $req->Href, $req->Level, $user]);
 
                     return response()->json(['code'=>200,'messege'=>'Berhasil'],200);
                 } catch (\Throwable $th) {
@@ -286,12 +286,12 @@ class masterController extends Controller
                 ]);
                 try {
                     DB::statement("EXEC sp_insert_menu
-                    @Name='$req->Name', 
-                    @Icon='$req->Href',
-                    @Href='$req->Href',
-                    @level='$req->Level',
-                    @in_user='$user'
-                    ");
+                    @Name=?,
+                    @Icon=?,
+                    @Href=?,
+                    @level=?,
+                    @in_user=?
+                    ", [$req->Name, $req->Href, $req->Href, $req->Level, $user]);
 
                     return response()->json(['code'=>200,'messege'=>'Berhasil'],200);
                 } catch (\Throwable $th) {

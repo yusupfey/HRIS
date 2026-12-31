@@ -276,10 +276,13 @@
 
             </li>
             <li>
-                <a class="dropdown-item d-flex align-items-center" href="/logout-akun">
-                    <i class="bi bi-box-arrow-right"></i>
-                    <span>Logout</span>
-                </a>
+                <form class="dropdown-item d-flex align-items-center" method="POST" action="/logout-akun">
+                    @csrf
+                    <button type="submit" class="btn btn-link dropdown-item d-flex align-items-center" style="background:none;border:none;width:100%;text-decoration:none;color:inherit;">
+                        <i class="bi bi-box-arrow-right"></i>
+                        <span>Logout</span>
+                    </button>
+                </form>
             </li>
             {{-- <li>
                 <a href="/logout-akun">Logout</a> --}}

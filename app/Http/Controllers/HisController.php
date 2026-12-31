@@ -258,6 +258,7 @@ class HisController extends Controller
                 'Emp_GID'  => isset($karyawan->Emp_GID) ? trim($karyawan->Emp_GID) : $karyawan->code,
                 'name'     => $karyawan->name,
                 'username' => $request->username,
+                'role'     => 'karyawan',
                 'email'    => "$uuid@gmail.com",
                 'password' => Hash::make('123456'),
                 'inactive_date' => null,
@@ -282,8 +283,11 @@ class HisController extends Controller
     }
 
    
-    public function user($emp_id){
-        $data = User::where('Emp_GID', $emp_id)->first();
+    public function user(Request $request){
+        $data = User::where('uuid', $request->user()->uuid)->first();
+        if (!$data) {
+            return response()->json(['message' => 'User tidak ditemukan'], 404);
+        }
         // $data = User::where('username', $request->username)->first();
             // $request->session()->put('uuid', $data->uuid);
         $result = [
@@ -303,7 +307,8 @@ class HisController extends Controller
             ];
             return response()->json($resp,200);
     }
-    public function myJadwal($uuid){
+    public function myJadwal(Request $request){
+        $uuid = $request->user()->uuid;
         // Ambil data employee berdasarkan uuid
         $employee = Employee::with('unit')->where('uuid', $uuid)->first();
 
@@ -335,9 +340,10 @@ class HisController extends Controller
             return response()->json($resp,200);
     }
 
-    public function get_patient_list($flag, $uuid){
+    public function get_patient_list($flag, Request $request){
     $url = 'http://196.169.66.35/api/data/nurse/patient/'.$flag;
     $ch = curl_init($url);
+    $uuid = $request->user()->uuid;
     $unit = Employee::with(['unit'])->where('uuid', $uuid)->first();
     //setup request to send json via POST
     // $station = 142;

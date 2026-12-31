@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Employee;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class newemployeesController extends Controller
@@ -39,26 +41,37 @@ class newemployeesController extends Controller
             $filePath = null;
         }
         $uuid = Str::uuid();
-        // Simpan data ke database, termasuk path foto
-        Employee::create([
-            'uuid' => $uuid,
-            'name' => $request->name,
-            'DOB' => $request->DOB,
-            'no_telp' => $request->no_telp,
-            'tempat_lahir' => $request->tempat_lahir,
-            'alamat' => $request->alamat,
-            'jenis_kelamin' => $request->jenis_kelamin,
-            'id_unit' => $request->id_unit,
-            'photo' => $filePath 
-        ]);
+        // Karyawan dan akun disimpan bersamaan: kalau salah satu gagal, keduanya batal
+        try {
+            DB::transaction(function () use ($request, $uuid, $filePath) {
+                Employee::create([
+                    'uuid' => $uuid,
+                    'name' => $request->name,
+                    'DOB' => $request->DOB,
+                    'no_telp' => $request->no_telp,
+                    'tempat_lahir' => $request->tempat_lahir,
+                    'alamat' => $request->alamat,
+                    'jenis_kelamin' => $request->jenis_kelamin,
+                    'id_unit' => $request->id_unit,
+                    'photo' => $filePath
+                ]);
 
-        User::create([
-            'uuid' => $uuid,
-            'name' => $request->name,
-            'username' => $request->username,
-            'email' => $request->email,
-            'password' => Hash::make('123456'),
-        ]);
+                User::create([
+                    'uuid' => $uuid,
+                    'name' => $request->name,
+                    'username' => $request->username,
+                    'email' => $request->email,
+                    'password' => Hash::make('123456'),
+                    // kolom wajib; boleh kosong kalau nomor karyawan belum ada
+                    'Emp_GID' => $request->input('emp_gid') ?? '',
+                ]);
+            });
+        } catch (\Throwable $e) {
+            if ($filePath) {
+                Storage::disk('public')->delete($filePath);
+            }
+            throw $e;
+        }
         return response()->json([
             'status'=>true,
             'message'=>'berhasil memasukan data',

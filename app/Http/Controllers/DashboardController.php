@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\absen as Absen;
+use App\Models\Approve;
 use App\Models\Employee;
 use App\Models\workscheadules;
 use Carbon\Carbon;
@@ -44,14 +45,31 @@ class DashboardController extends Controller
         $noabsen = in_array($data->shift_id ?? null, [4, 7, 8]);
 
         $user = Employee::where('uuid',Session::get('uuid'))->first();
-        // dd($user);
+
+        // Pending approval count for approver roles
+        $role = strtolower(trim((string) ($user->role ?? Auth::user()->role ?? '')));
+        $pendingApprovals = 0;
+        if (in_array($role, ['kepala_unit'], true)) {
+            $pendingApprovals = Approve::whereNull('approve')
+                ->where('uuid_atasan', $uuid)
+                ->where(function($q){ $q->where('approval_step', 1)->orWhereNull('approval_step'); })
+                ->count();
+        } elseif (in_array($role, ['sdm', 'direktur', 'admin'], true)) {
+            $pendingApprovals = Approve::whereNull('approve')
+                ->where(function($q) use ($uuid) {
+                    $q->whereNull('uuid_atasan')->where('approval_step', 2)
+                      ->orWhere('uuid_atasan', $uuid);
+                })
+                ->count();
+        }
     
-        return view('dashboard2', compact('data', 'masuk', 'absen', 'pulang', 'checkin', 'checkout', 'noabsen','uuid',  'user'));
+        return view('dashboard2', compact('data', 'masuk', 'absen', 'pulang', 'checkin', 'checkout', 'noabsen','uuid',  'user', 'pendingApprovals', 'role'));
     }
 
     
-    public function TodaySchd($uuid){
-        // cek dulu data di hari kemarin
+    public function TodaySchd(Request $request)
+    {
+        $uuid = $request->user()->uuid;        // cek dulu data di hari kemarin
         // $date =  date('Y-m-d');
         //     $cek_jadwal_kemarin = DB::select("select 
         //     worksheadules.id, 
@@ -132,7 +150,6 @@ class DashboardController extends Controller
         // return response()->json($result,200);
         // return view('dashboard2', compact('data', 'masuk', 'absen', 'pulang', 'checkin', 'checkout', 'noabsen'));
 
-        $uuid = $uuid; // Pastikan variabel ini terdefinisi
         $date = date('Y-m-d');
 
         // --- PERBAIKAN 1: Query Cek Jadwal Kemarin (Lebih Aman & Efisien) ---
@@ -288,7 +305,17 @@ class DashboardController extends Controller
         ->join('shifts','shifts.id','=','worksheadules.shift_id')
         ->select('shifts.checkin_time','shifts.checkout_time','worksheadules.tanggal')
         ->where('worksheadules.id', $request->schd_id)
+        ->where('worksheadules.uuid_employees', $request->user()->uuid)
         ->first();
+
+        if (!$schedules) {
+            return response()->json([
+                'response' => [
+                    'metadata' => ['code' => 404, 'message' => 'Jadwal tidak ditemukan'],
+                    'data' => 'Jadwal tidak ditemukan'
+                ]
+            ], 404);
+        }
         
         $CI = date('H:i', strtotime($schedules->checkin_time ?? null) );
         $CO = date('H:i', strtotime($schedules->checkout_time ?? null) );
@@ -414,11 +441,24 @@ class DashboardController extends Controller
         date_default_timezone_set('Asia/Jakarta');
         $indate = date('Y-m-d H:i:s');
 
+        // paksa uuid dari user yang terautentikasi, bukan dari request
+        $request->merge(['uuid' => $request->user()->uuid]);
+
         $schedules = DB::table('worksheadules')
         ->join('shifts','shifts.id','=','worksheadules.shift_id')
         ->select('shifts.checkin_time','shifts.checkout_time','worksheadules.tanggal')
         ->where('worksheadules.id', $request->schd_id)
+        ->where('worksheadules.uuid_employees', $request->user()->uuid)
         ->first();
+
+        if (!$schedules) {
+            return response()->json([
+                'response' => [
+                    'metadata' => ['code' => 404, 'message' => 'Jadwal tidak ditemukan'],
+                    'data' => 'Jadwal tidak ditemukan'
+                ]
+            ], 404);
+        }
         
         $CI = date('H:i', strtotime($schedules->checkin_time ?? null) );
         $CO = date('H:i', strtotime($schedules->checkout_time ?? null) );
@@ -539,8 +579,10 @@ class DashboardController extends Controller
             ]
         ], $code);
     }
-    public function HistoryAbsen($uuid){
-        $data = DB::select("select  * from absen where uuid_karyawan = '$uuid' order by id desc LIMIT 10");
+    public function HistoryAbsen(Request $request)
+    {
+        $uuid = $request->user()->uuid;
+        $data = DB::select("select  * from absen where uuid_karyawan = ? order by id desc LIMIT 10", [$uuid]);
         
         return response()->json([
             'response'=> [

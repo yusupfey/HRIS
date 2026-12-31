@@ -61,12 +61,26 @@ class PayrollController extends Controller
         return response()->json(['code' => 401, 'message' => 'Password salah!'], 401);
     }
 
-    public function generate($period_id)
+    public function generate(Request $request, $period_id)
     {
-        $employees = Employee::all();
+        $user = $request->user();
+
+        // Hanya SDM/Direktur yang boleh generate payroll semua
+        // Jika karyawan, hanya generate payroll itself
+        $query = Employee::query();
+
+        if (!in_array($user->role, ['direktur', 'admin'])) {
+            $query->where('uuid', $user->uuid);
+        }
+
+        $employees = $query->get();
         $count = 0;
 
         foreach ($employees as $emp) {
+            // Lewati karyawan yang sudah tidak aktif
+            if (!is_null($emp->inactive_date)) {
+                continue;
+            }
 
             $payroll = Payroll::firstOrCreate(
                 [
@@ -90,12 +104,8 @@ class PayrollController extends Controller
             'code' => 200,
             'message' => $count . ' Payroll berhasil digenerate'
         ]);
-
-        return response()->json([
-            'code' => 200,
-            'message' => $count.' Payroll berhasil digenerate'
-        ]);
     }
+
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -290,10 +300,13 @@ class PayrollController extends Controller
         $filename = 'Slip-' . $name. '.pdf';
         return Storage::download($payroll->path_slip, $filename);
     }
-    public function downloadApi($uuid)
+    public function downloadApi(Request $request)
     {
+        $uuid = $request->route('id');
+        $user = $request->user()->uuid;
         $payroll = Payroll::with(['employee'])
             ->where('uuid', $uuid)
+            ->where('employee_id', $user)
             ->first();
 
         if (!$payroll) {
@@ -327,9 +340,9 @@ class PayrollController extends Controller
             'Content-Type' => 'application/pdf',
         ]);
     }
-    public function PayrollByUserApi($uuid)
+    public function PayrollByUserApi(Request $request)
     {   
-        $payroll = Payroll::with(['unit', 'employee', 'period'])->where('employee_id',$uuid)
+        $payroll = Payroll::with(['unit', 'employee', 'period'])->where('employee_id',$request->user()->uuid)
         ->orderBy('id','desc')
         ->get();
 
@@ -340,6 +353,20 @@ class PayrollController extends Controller
     }
     public function verify_passwordApi($uuid, Request $request){
         $payroll = Payroll::with(['unit', 'employee', 'period'])->where('uuid',$uuid)->first();
+
+        if (!$payroll) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Data tidak ditemukan'
+            ], 404);
+        }
+
+        if ($payroll->employee_id !== $request->user()->uuid) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tidak punya akses'
+            ], 403);
+        }
 
         $user = User::where('uuid', $payroll->employee_id)->first();
         

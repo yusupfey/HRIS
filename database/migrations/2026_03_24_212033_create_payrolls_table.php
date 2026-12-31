@@ -11,20 +11,22 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('payrolls', function (Blueprint $table) {
-            $table->id();
-            $table->uuid('uuid');
-            $table->foreignId('period_id')->constrained('m_periods');
-            $table->foreignId('unit_id')->nullable()->constrained('units')->nullOnDelete();
-            $table->uuid('employee_id');
-            $table->string('path_slip');
-            $table->uuid('uploaded_by')->nullable();
-            $table->enum('status', ['draft', 'uploaded', 'approved'])->default('draft');
-            $table->timestamps();
+        if (!Schema::hasTable('payrolls')) {
+            Schema::create('payrolls', function (Blueprint $table) {
+                $table->id();
+                $table->uuid('uuid');
+                $table->foreignId('period_id')->constrained('m_periods');
+                $table->foreignId('unit_id')->nullable()->constrained('units')->nullOnDelete();
+                $table->uuid('employee_id');
+                $table->string('path_slip')->nullable();
+                $table->uuid('uploaded_by')->nullable();
+                $table->enum('status', ['draft', 'uploaded', 'approved'])->default('draft');
+                $table->timestamps();
 
-            $table->unique(['period_id', 'employee_id']);
+                $table->unique(['period_id', 'employee_id']);
 
-        });
+            });
+        }
     }
 
     /**

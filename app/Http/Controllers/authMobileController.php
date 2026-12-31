@@ -17,8 +17,14 @@ class authMobileController extends Controller
             $request->authenticate();
 
             $user = User::where('username', $request->username)
-            ->whereNull('inactive_date')
             ->first();
+
+            if (!$user) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Username atau password salah'
+                ], 401);
+            }
 
             return response()->json([
                 'success' => true,
@@ -28,7 +34,8 @@ class authMobileController extends Controller
                     'user_code' => $user->username,
                     'user_name' => $user->name,
                     'emp_gid' => $user->Emp_GID,
-                    'avatar' => 'Avatar.png'
+                    'avatar' => 'Avatar.png',
+                    'token' => $user->createToken('mobile')->plainTextToken,
                 ]
             ], 200);
 
@@ -46,8 +53,13 @@ class authMobileController extends Controller
         }
     }
     public function UbahPassword(Request $request){
-        $data = User::where('username', $request->username)->first();
-        // return $data;
+        $data = $request->user();
+        if (!$data || ($request->filled('username') && $request->username !== $data->username)) {
+            return response()->json([
+                'code' => 401,
+                'message' => 'Tidak terautentikasi',
+            ], 401);
+        }
         if(!Hash::check($request->old_password, $data->password)){
             return response()->json([
                 'code'=>400,

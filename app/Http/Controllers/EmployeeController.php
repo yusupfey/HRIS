@@ -25,10 +25,24 @@ class EmployeeController extends Controller
     public function enrollFace(Request $request) {
 
         $uuid = Session::get('uuid');
+
+        // Validasi input - gambar harus base64 dan boleh diparse
+        if (!$request->has('image')) {
+            return response()->json(['status' => 'error', 'message' => 'Image is required'], 422);
+        }
+        if (!preg_match('/^data:image\/(jpeg|png|jpg);base64,/', $request->image) || strpos($request->image, 'base64,') === false) {
+            return response()->json(['status' => 'error', 'message' => 'Format gambar harus base64 (jpeg/png/jpg)'], 422);
+        }
+
         // Decode Base64
         $image_parts = explode(";base64,", $request->image);
         $image_base64 = base64_decode($image_parts[1]);
-        
+
+        // Cek hasil decode tidak kosong
+        if (empty($image_base64)) {
+            return response()->json(['status' => 'error', 'message' => 'Gabungan base64 tidak valid'], 422);
+        }
+
         // Generate nama file (contoh: face_andi_12345.jpg)
         $fileName = 'face_' . $uuid .'.jpg';
         
