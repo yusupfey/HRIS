@@ -159,7 +159,11 @@ class jadwalkerjaController extends Controller
     }
     public function input(Request $Request)
     {
-        $data = DB::select("select * from worksheadules where uuid_employees='$Request->uuid' and YEAR(tanggal)=$Request->year and MONTH(tanggal)=$Request->month");
+        abort_unless($this->bolehUbahJadwal($Request->uuid), 403, 'Anda tidak berhak mengubah jadwal karyawan ini.');
+
+        $data = DB::select("select * from worksheadules where uuid_employees=? and YEAR(tanggal)=? and MONTH(tanggal)=?",
+            [$Request->uuid, $Request->year, $Request->month]
+        );
         // dd($data);
        if (count($data)>0){
         // dd($data);
@@ -182,6 +186,34 @@ class jadwalkerjaController extends Controller
        
         return redirect('/jadwalkerja')->with('success','Update Success');
     }
-    
+
+    // Aturannya sama dengan daftar karyawan di index(): unit 2 boleh semua karyawan aktif,
+    // selain itu hanya karyawan di unit yang dikepalai beserta sub-unitnya.
+    private function bolehUbahJadwal($uuidKaryawan): bool
+    {
+        $uuid = Session::get('uuid');
+        $pengirim = Employee::where('uuid', $uuid)->first();
+        if (!$pengirim || !$uuidKaryawan) {
+            return false;
+        }
+
+        $target = Employee::where('uuid', $uuidKaryawan)->whereNull('inactive_date');
+
+        if ($pengirim->id_unit != 2) {
+            $target->whereIn('id_unit', function ($query) use ($uuid) {
+                $query->select('id')
+                    ->from('units')
+                    ->where('kepala_unit', $uuid)
+                    ->orWhereIn('id_head_unit', function ($sub) use ($uuid) {
+                        $sub->select('id')
+                            ->from('units')
+                            ->where('kepala_unit', $uuid);
+                    });
+            });
+        }
+
+        return $target->exists();
+    }
+
  }
      

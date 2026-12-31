@@ -42,13 +42,11 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        $user = User::where('username', $this->username)    
-        ->whereNull('inactive_date')
-        ->first();
+        $user = User::where('username', $this->username)->first();
 
         if (!$user) {
             throw ValidationException::withMessages([
-                'username' => 'User tidak ditemukan',
+                'username' => 'Username atau password salah',
             ]);
         }
 

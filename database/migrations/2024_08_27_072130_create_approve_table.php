@@ -16,6 +16,7 @@ return new class extends Migration
             $table->integer('id_permohonan');
             $table->integer('jenis_permohonan'); //1. cuti, 2, izin, 3, tuker dines
             $table->char('uuid_atasan', 36);
+            $table->integer('approval_step')->default(1); // 1=unit head first, 2=SDM direct
             $table->integer('approve')->nullable(); //1 yes, 2.no
             $table->dateTime('approve_date')->nullable();
             $table->text('keterangan')->nullable();

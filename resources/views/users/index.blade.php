@@ -94,6 +94,29 @@
                 </button>
             </div>
 
+            @if(session('success'))
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    {{ session('success') }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            @endif
+            @if(session('error'))
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    {{ session('error') }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            @endif
+
+            <form id="roleUpdateForm" method="POST" action="{{ route('user.update-roles') }}" class="mb-3">
+                @csrf
+                <button type="submit" id="saveAllRolesBtn" class="btn btn-primary d-none">
+                    <i class="bx bx-save me-1"></i> Simpan Perubahan Role
+                </button>
+                @foreach ($employees as $employee)
+                    <input type="hidden" name="updates[{{ $employee->id }}]" value="{{ $employee->role }}">
+                @endforeach
+            </form>
+
             <div class="card-clean">
                 <div class="card-body p-4">
                     <div class="table-responsive">
@@ -104,6 +127,7 @@
                                     <th>UUID</th>
                                     <th>Nama Karyawan</th>
                                     <th>Username</th>
+                                    <th>Role</th>
                                     <th>Aktif</th>
                                     <th class="text-center">Aksi</th>
                                 </tr>
@@ -115,6 +139,22 @@
                                     <td><span class="badge bg-light text-dark border font-monospace" style="font-size: 0.75rem;">{{ $employee->uuid }}</span></td>
                                     <td class="fw-bold text-dark">{{ $employee->name }}</td>
                                     <td>{{ $employee->username }}</td>
+                                    <td>
+                                        @php
+                                            $roleLabels = ['direktur' => 'Direktur', 'admin' => 'Admin', 'sdm' => 'SDM', 'kepala_unit' => 'Kepala Unit', 'karyawan' => 'Karyawan'];
+                                            $isSelf = Auth::id() === $employee->id;
+                                        @endphp
+                                        @if(!$isSelf)
+                                        <select class="form-select form-select-sm role-select" style="min-width: 120px;" data-id="{{ $employee->id }}" data-current="{{ $employee->role }}" onchange="updateRoleHidden(this)">
+                                            @foreach($roleLabels as $val => $label)
+                                                <option value="{{ $val }}" {{ $employee->role === $val ? 'selected' : '' }}>{{ $label }}</option>
+                                            @endforeach
+                                        </select>
+                                        @else
+                                        <span class="badge bg-primary bg-opacity-10 text-primary border">{{ $roleLabels[$employee->role] ?? $employee->role }}</span>
+                                        <small class="text-muted d-block">Role sendiri tidak dapat diubah.</small>
+                                        @endif
+                                    </td>
                                     <td>
                                         @if($employee->inactive_date == null)
                                             <span class="badge bg-light text-primary border px-2 py-1"></i>Aktif</span>
@@ -358,6 +398,27 @@
                         $('#detailPreview').addClass('d-none');
                     }
                 });
+            });
+
+            // 4b. update hidden input for role form
+            window.updateRoleHidden = function(selectEl) {
+                const id = selectEl.dataset.id;
+                const hidden = document.querySelector('#roleUpdateForm input[name="updates[' + id + ']"]');
+                if (hidden) hidden.value = selectEl.value;
+                const hasChange = Array.from(document.querySelectorAll('.role-select')).some(sel => sel.value !== sel.dataset.current);
+                document.getElementById('saveAllRolesBtn').classList.toggle('d-none', !hasChange);
+            };
+
+            document.getElementById('roleUpdateForm').addEventListener('submit', function(e) {
+                const changed = Array.from(document.querySelectorAll('#roleUpdateForm .role-select'))
+                    .filter(sel => sel.value !== sel.dataset.current);
+                if (!changed.length) {
+                    e.preventDefault();
+                    return;
+                }
+                if (!confirm('Simpan ' + changed.length + ' perubahan role?')) {
+                    e.preventDefault();
+                }
             });
 
             // 5. Eksekusi Simpan AJAX

@@ -21,7 +21,7 @@ class IzinController extends Controller
         $izin = DB::select("SELECT e1.name, units.name as unit, izin.* FROM izin
         LEFT JOIN employees e1 on e1.uuid=izin.uuid_karyawan
         LEFT JOIN units on e1.id_unit=units.id
-        where izin.uuid_karyawan='$user'");
+        where izin.uuid_karyawan=?", [$user]);
         // dd($izin);
         // $izin = Izin::where('uuid_karyawan', $user)->get();
         
@@ -136,14 +136,35 @@ class IzinController extends Controller
                 'alamat' =>'',
             ]);
 
-            // Simpan data ke tabel approve untuk setiap unit yang dipilih
-            foreach ($request->persetujuan as $persetujuan) {
-                Approve::create([
-                    'id_permohonan' => $izin->id,
-                    'jenis_permohonan' => 3,
-                    'uuid_atasan' => $persetujuan,
-                ]);
-            }
+            // Simpan data ke tabel approve berdasarkan role requester
+                    $requester = Auth::user();
+                    $isKepalaUnit = strtolower(trim((string) $requester->role)) === 'kepala_unit';
+
+                    if ($isKepalaUnit) {
+                        // kepala unit -> langsung SDM (step 2)
+                        Approve::create([
+                            'id_permohonan' => $izin->id,
+                            'jenis_permohonan' => 3,
+                            'uuid_atasan' => null,
+                            'approval_step' => 2,
+                        ]);
+                    } else {
+                        // karyawan -> kepala unit (step 1) lalu SDM (step 2), tanpa mengunci urutan
+                        for ($i=0; $i < count($request->persetujuan); $i++) {
+                            Approve::create([
+                                'id_permohonan' => $izin->id,
+                                'jenis_permohonan' => 3,
+                                'uuid_atasan' => $request->persetujuan[$i],
+                                'approval_step' => 1,
+                            ]);
+                        }
+                        Approve::create([
+                            'id_permohonan' => $izin->id,
+                            'jenis_permohonan' => 3,
+                            'uuid_atasan' => null,
+                            'approval_step' => 2,
+                        ]);
+                    }
 
             return redirect()->route('izin.index')->with('success', 'Izin berhasil dibuat.');
         } else {

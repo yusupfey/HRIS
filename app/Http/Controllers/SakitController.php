@@ -114,6 +114,7 @@ class SakitController extends Controller
             'path' => 'required|file',
             'keterangan' => 'required|string',
             'days' => 'required|integer',
+            'status' => 'integer|between:0,4',
             'persetujuan' => 'required|array',
         ]);
     
@@ -213,7 +214,8 @@ class SakitController extends Controller
         }
     }
 
-    public function getSakitApi($uuid){
+    public function getSakitApi(Request $request){
+        $uuid = $request->user()->uuid;
         $sakit = DB::select("SELECT e1.name AS karyawan_name, units.name AS unit, sakit.* 
             FROM sakit
             LEFT JOIN employees AS e1 ON e1.uuid = sakit.uuid_karyawan
@@ -235,7 +237,7 @@ class SakitController extends Controller
             'path'        => 'required|file|mimes:jpeg,png,jpg,pdf|max:2048', // Tambahkan mimes & max size untuk keamanan
             'keterangan'  => 'required|string',
             'days'        => 'required|integer',
-            // 'persetujuan' => 'required|array',
+            'status'      => 'integer|between:0,4', // 0=pending, 1=approved, etc.
         ]);
 
         if ($validator->fails()) {
@@ -255,9 +257,7 @@ class SakitController extends Controller
                 $filePath = $file->store('uploads/sakit', 'public'); 
             }
 
-            // Asumsi UUID dikirim dari Flutter (dari token/request) atau ambil dari Auth Sanctum/Passport
-            // $uuid = Auth::user()->uuid; // Gunakan ini jika pakai auth Laravel standar via API
-            $uuid = $request->uuid_karyawan; // Jika dikirim manual dari Flutter body
+            $uuid = $request->user()->uuid;
 
             // Cek Karyawan
             $employee = DB::table('employees')->where('uuid', $uuid)->first();
@@ -275,16 +275,37 @@ class SakitController extends Controller
             $sakit->path          = $filePath;
             $sakit->keterangan    = $request->keterangan;
             $sakit->days          = $request->days;
-            $sakit->status        = $request->status ?? 0;
+            $sakit->status        = $request->status;
             $sakit->save();
 
-            // Insert Approval
-            $approval = json_decode($request->persetujuan);
-            foreach ($approval as $persetujuan) {
+            // Insert Approval - based on requester role
+            $requester = Auth::user();
+            $isKepalaUnit = strtolower(trim((string) $requester->role)) === 'kepala_unit';
+
+            if ($isKepalaUnit) {
+                // kepala unit -> langsung SDM (step 2)
                 Approve::create([
                     'id_permohonan'    => $sakit->id,
                     'jenis_permohonan' => 4, // 4 = Kode untuk Sakit
-                    'uuid_atasan'      => $persetujuan->kepala_unit,
+                    'uuid_atasan'      => null,
+                    'approval_step'    => 2,
+                ]);
+            } else {
+                // karyawan -> kepala unit (step 1) lalu SDM (step 2), tanpa mengunci urutan
+                $approval = json_decode($request->persetujuan);
+                for ($i=0; $i < count($approval); $i++) {
+                    Approve::create([
+                        'id_permohonan'    => $sakit->id,
+                        'jenis_permohonan' => 4, // 4 = Kode untuk Sakit
+                        'uuid_atasan'      => $approval[$i]->kepala_unit,
+                        'approval_step'    => 1,
+                    ]);
+                }
+                Approve::create([
+                    'id_permohonan'    => $sakit->id,
+                    'jenis_permohonan' => 4, // 4 = Kode untuk Sakit
+                    'uuid_atasan'      => null,
+                    'approval_step'    => 2,
                 ]);
             }
 
@@ -331,6 +352,13 @@ class SakitController extends Controller
                 ], 404);
             }
 
+            if ($sakit->uuid_karyawan !== $request->user()->uuid) {
+                return response()->json([
+                    'code'    => 403,
+                    'message' => 'Tidak punya akses'
+                ], 403);
+            }
+
             // Handle File Update
             if ($request->hasFile('path')) {
                 // Hapus file lama jika ada
@@ -363,7 +391,7 @@ class SakitController extends Controller
             ], 500);
         }
     }
-    public function hapusApi($id)
+    public function hapusApi(Request $request, $id)
     {
         try {
             DB::beginTransaction();
@@ -375,6 +403,13 @@ class SakitController extends Controller
                     'code'    => 404,
                     'message' => 'Data pengajuan sakit tidak ditemukan'
                 ], 404);
+            }
+
+            if ($sakit->uuid_karyawan !== $request->user()->uuid) {
+                return response()->json([
+                    'code'    => 403,
+                    'message' => 'Tidak punya akses'
+                ], 403);
             }
 
             // Hapus relasi approval terlebih dahulu

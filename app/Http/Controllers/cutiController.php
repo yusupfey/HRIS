@@ -25,7 +25,8 @@ class cutiController extends Controller
             LEFT JOIN units on e1.id_unit=units.id
             LEFT JOIN d_references dr on dr.val=cuti.jenis_cuti and reference_id=1
             LEFT JOIN employees e2 on e2.uuid=cuti.karyawan_pengganti 
-            where cuti.uuid_karyawan='$user'");
+            where cuti.uuid_karyawan=?
+            ORDER BY cuti.id desc", [$user]);
         // dd($cuti);
         // $cuti = cuti::join('employees', 'cuti.uuid_karyawan', '=', 'employees.uuid') // Asumsi kolom uuid_karyawan ada di tabel izin
         // ->select('employees.name','cuti.*')
@@ -194,14 +195,34 @@ class cutiController extends Controller
                 ]);
                     $cuti = cuti::latest()->first();
         
+                    $requester = Auth::user();
+                    $isKepalaUnit = strtolower(trim((string) $requester->role)) === 'kepala_unit';
+
+                    if ($isKepalaUnit) {
+                        // kepala unit -> langsung SDM (step 2)
+                        Approve::create([
+                            'id_permohonan' => $cuti->id,
+                            'jenis_permohonan' => 1,
+                            'uuid_atasan' => null,
+                            'approval_step' => 2,
+                        ]);
+                    } else {
+                        // karyawan -> kepala unit (step 1) lalu SDM (step 2), tanpa mengunci urutan
                         for ($i=0; $i < count($request->persetujuan); $i++) {
-        
                             Approve::create([
                                 'id_permohonan' => $cuti->id,
                                 'jenis_permohonan' => 1,
                                 'uuid_atasan' => $request->persetujuan[$i],
+                                'approval_step' => 1,
                             ]);
                         }
+                        Approve::create([
+                            'id_permohonan' => $cuti->id,
+                            'jenis_permohonan' => 1,
+                            'uuid_atasan' => null,
+                            'approval_step' => 2,
+                        ]);
+                    }
 
                         for ($i=0; $i < count($request->tanggal_cuti); $i++) {
                             if($request->tanggal_cuti[$i] !=null){
@@ -319,8 +340,9 @@ class cutiController extends Controller
             return  ['message'=>$th->getMessage()];
         }
     }
-    public function getCutiApi($uuid)
+    public function getCutiApi(Request $request)
     {
+        $uuid = $request->user()->uuid;
 
         $cuti = DB::select("
             SELECT 
@@ -329,15 +351,14 @@ class cutiController extends Controller
                 units.name as unit,
                 dr.val_name as cuti,
                 e2.name as pengganti_name,
-                JSON_ARRAYAGG(dc.tanggal_cuti) as tanggal_cuti
+                dc.tanggal_cuti
             FROM cuti
             LEFT JOIN employees e1 on e1.uuid=cuti.uuid_karyawan
             LEFT JOIN units on e1.id_unit=units.id
             LEFT JOIN d_references dr on dr.val=cuti.jenis_cuti and dr.reference_id=1
             LEFT JOIN employees e2 on e2.uuid=cuti.karyawan_pengganti
-            LEFT JOIN d_cuti dc on dc.id_cuti = cuti.id
+            LEFT JOIN (SELECT id_cuti, GROUP_CONCAT(tanggal_cuti ORDER BY tanggal_cuti) as tanggal_cuti FROM d_cuti GROUP BY id_cuti) dc on dc.id_cuti = cuti.id
             WHERE cuti.uuid_karyawan = ?
-            GROUP BY cuti.id, dr.val_name
             ORDER BY cuti.id desc
         ", [$uuid]);
 
@@ -352,9 +373,10 @@ class cutiController extends Controller
         ]);
 
     }
-    public function getForm($uuid)
+    public function getForm(Request $request)
     {
-  
+        $uuid = $request->user()->uuid;
+
         $employees = Employee::where('uuid', '=', $uuid)->first(); 
 
         $karyawan_pengganti = Employee::where('id_unit', '=', $employees->id_unit)
@@ -391,13 +413,12 @@ class cutiController extends Controller
 
             try {
                 $request->validate([
-                    "uuid" => "required",
                     "jenis_cuti" => "required",
                     "jumlah" => "required",
                     "keterangan" => "required",
                 ]);
 
-                $uuid =$request->uuid;
+                $uuid = $request->user()->uuid;
 
                 $employee = DB::table('employees')
                     ->where('uuid', $uuid)
@@ -506,13 +527,12 @@ class cutiController extends Controller
             }
 
             // 🔐 optional security
-            // if ($cuti->uuid_karyawan != auth()->user()->uuid) {
-            //     DB::rollBack();
-            //     return response()->json([
-            //         'success' => false,
-            //         'message' => 'Tidak punya akses'
-            //     ], 403);
-            // }
+            if ($cuti->uuid_karyawan != $request->user()->uuid) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Tidak punya akses'
+                ], 403);
+            }
 
             // 🔥 update utama
             $data = [
@@ -570,7 +590,7 @@ class cutiController extends Controller
             ], 500);
         }
     }
-    public function deleteApi($id)
+    public function deleteApi(Request $request, $id)
     {
         DB::beginTransaction();
 
@@ -585,14 +605,13 @@ class cutiController extends Controller
                 ], 404);
             }
 
-            // 🔐 optional security
-            // if ($cuti->uuid_karyawan != auth()->user()->uuid) {
-            //     DB::rollBack();
-            //     return response()->json([
-            //         'success' => false,
-            //         'message' => 'Tidak punya akses'
-            //     ], 403);
-            // }
+            if ($cuti->uuid_karyawan != $request->user()->uuid) {
+                DB::rollBack();
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Tidak punya akses'
+                ], 403);
+            }
 
             // 🔥 hapus child dulu
             Approve::where('id_permohonan', $cuti->id)->delete();

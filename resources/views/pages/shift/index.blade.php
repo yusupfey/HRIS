@@ -37,7 +37,7 @@
                                                         <td>
                                                             <a href="/formupdate/{{ $item->id }}" class="btn btn-warning"><i class="tf-icons bx bx-edit"></i></a>
                                                             <a href="javascript:void(0)" class="btn btn-danger" onclick="confirmDelete({{ $item->id }})"><i class="tf-icons bx bx-trash"></i></a>
-                                                            <form id="delete-form-{{ $item->id }}" action="/shift/delete/{{ $item->id }}" method="GET" style="display: none;">
+                                                            <form id="delete-form-{{ $item->id }}" action="/shift/delete/{{ $item->id }}" method="POST" style="display: none;">@csrf @method('DELETE')
                                                             </form>
                                                         </td>
                                                     </tr>

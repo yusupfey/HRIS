@@ -175,7 +175,7 @@
                                                 <a href="/update/{{ $sk->id }}" class="btn-action btn-act-warning" title="Edit Data"><i class="bx bx-edit"></i></a>
                                                 <button onclick="modalApprove({{ $sk->id }}, 4)" class="btn-action btn-act-info" title="Lihat Detail"><i class="bx bx-info-circle"></i></button>
                                                 <a href="javascript:void(0)" class="btn-action btn-act-danger" onclick="confirmDelete({{ $sk->id }})" title="Hapus"><i class="bx bx-trash"></i></a>
-                                                <form id="delete-form-{{ $sk->id }}" action="/sakit/delete/{{ $sk->id }}" method="GET" style="display: none;"></form>
+                                                <form id="delete-form-{{ $sk->id }}" action="/sakit/delete/{{ $sk->id }}" method="POST" style="display: none;">@csrf @method('DELETE')</form>
                                             @else 
                                                 <button onclick="modalApprove({{ $sk->id }}, 4)" class="btn-action btn-act-info" title="Lihat Detail"><i class="bx bx-info-circle"></i></button> 
                                             @endif 

@@ -34,7 +34,7 @@ class AuthenticatedSessionController extends Controller
             $request->session()->put('uuid', $data->uuid);
             // $request->session()->put('unit', $data->employee->unit->name);
             // Auth::user()->load('employee');
-            return redirect()->intended(route('dashboard2', absolute: false));
+            return redirect()->intended(route('dashboard', absolute: false));
         } catch (\Exception $e) {
         
             return redirect()->back()->with('error', 'Username atau password salah!');
@@ -50,7 +50,7 @@ class AuthenticatedSessionController extends Controller
             //     $request->session()->put('unit_id', $user->employee->id_unit ?? null);
             //     $request->session()->put('unit_name', $user->employee->unit->name ?? null);
 
-            //     return redirect()->intended(route('dashboard2', absolute: false));
+            //     return redirect()->intended(route('dashboard', absolute: false));
 
             // } catch (\Exception $e) {
             //     return redirect()->back()->with('error', 'Username atau password salah!');
@@ -64,7 +64,7 @@ class AuthenticatedSessionController extends Controller
     //     $request->session()->regenerate();
     //     $data=User::where('email', $request->email)->first();
     //     $request->session()->put('uuid', $data->uuid);
-    //     return redirect()->intended(route('dashboard2', absolute: false));
+    //     return redirect()->intended(route('dashboard', absolute: false));
     // }
 
     /**

@@ -42,7 +42,7 @@
                                                     <a href="/updateizin/{{$izin->id}}" class="btn btn-warning"><i class="tf-icons bx bx-edit"></i></a>
                                                     <button onclick="modalApprove({{$izin->id}}, 3)" class="btn btn-info"><i class="tf-icons bx bx-info-circle"></i></button>
                                                     <a href="javascript:void(0)" class="btn btn-danger" onclick="confirmDelete({{ $izin->id}})"><i class="tf-icons bx bx-trash"></i></a>
-                                                        <form id="delete-form-{{ $izin->id}}" action="/izin/delete/{{ $izin->id }}" method="GET" style="display: none;">
+                                                        <form id="delete-form-{{ $izin->id}}" action="/izin/delete/{{ $izin->id }}" method="POST" style="display: none;">@csrf @method('DELETE')
                                                         </form>
                                                         @else
                                                     <button onclick="modalApprove({{$izin->id}}, 3)" class="btn btn-info"><i class="tf-icons bx bx-info-circle"></i></button>

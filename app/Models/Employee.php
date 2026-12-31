@@ -38,6 +38,10 @@ class Employee extends Model
     {
         return $this->hasMany(workscheadules::class, 'uuid_employees', 'uuid');
     }
+    public function workschedules()
+    {
+        return $this->hasMany(workscheadules::class, 'uuid_employees', 'uuid');
+    }
     public function UserUnit()
     {
         return $this->belongsTo(Unit::class, 'id_unit','id'); // Sesuaikan dengan relasi Anda

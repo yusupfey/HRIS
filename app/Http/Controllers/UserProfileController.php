@@ -34,14 +34,10 @@ class UserProfileController extends Controller
         require_once base_path('vendor/phpqrcode/qrlib.php');
 
         $data = $user->Emp_GID;
-        $tempQrPath = storage_path('app/temp_qr.png');
-        
-        // Memperbesar ukuran QR Code (parameter ke-4 jadi 6) dan margin (parameter ke-5 jadi 2)
-        \QRcode::png($data, $tempQrPath, QR_ECLEVEL_L, 6, 2);
-
-        // Buka gambar QR
-        $qrImg = imagecreatefrompng($tempQrPath);
-        $qrSize = imagesx($qrImg);
+        // QR langsung di-output ke browser tanpa menyimpan ke file
+        header('Content-Type: image/png');
+        \QRcode::png($data, null, QR_ECLEVEL_L, 6, 2);
+        exit;
 
         // Buat canvas ID Card (Portrait: 320 x 420)
         $canvasWidth = 320;
@@ -123,7 +119,7 @@ class UserProfileController extends Controller
 
         $data = $request->only('name', 'DOB', 'tempat_lahir', 'alamat', 'jenis_kelamin');
 
-        Employee::updateOrCreate(['uuid' => $user->id], $data);
+        Employee::updateOrCreate(['uuid' => $user->uuid], $data);
 
         return redirect()->route('profile.edit')->with('success', 'Profile updated successfully.');
     }
@@ -172,6 +168,70 @@ class UserProfileController extends Controller
             'message' => 'Password berhasil diubah',
         ], 200);
     }
+    public function updateRoles(Request $request)
+    {
+        $actor = $request->user();
+        if (!$actor || !in_array($actor->role, ['direktur', 'admin'])) {
+            abort(403, 'Tidak memiliki akses.');
+        }
+
+        $validator = Validator::make($request->all(), [
+            'updates' => ['required', 'array'],
+            'updates.*' => ['required', 'in:direktur,admin,sdm,kepala_unit,karyawan'],
+        ]);
+        if ($validator->fails()) {
+            return redirect()->back()->with('error', 'Role tidak valid.');
+        }
+
+        $allowedRoles = ['direktur', 'admin', 'sdm', 'kepala_unit', 'karyawan'];
+        $changed = [];
+        $errors = [];
+
+        foreach ($request->updates as $id => $role) {
+            if (!in_array($role, $allowedRoles, true)) {
+                continue;
+            }
+            $user = User::find($id);
+            if (!$user || $user->role === $role) {
+                continue;
+            }
+            if ($actor->id == $user->id) {
+                $errors[] = $user->name . ': tidak dapat mengubah role sendiri';
+                continue;
+            }
+            if ($actor->role !== 'direktur'
+                && (in_array($role, ['direktur', 'admin'], true) || in_array($user->role, ['direktur', 'admin'], true))) {
+                $errors[] = $user->name . ': hanya direktur yang dapat mengelola role direktur/admin';
+                continue;
+            }
+            if (in_array($user->role, ['direktur', 'admin'], true) && !in_array($role, ['direktur', 'admin'], true)
+                && User::whereIn('role', ['direktur', 'admin'])->count() <= 1) {
+                $errors[] = $user->name . ': tidak dapat mengubah role admin/direktur terakhir';
+                continue;
+            }
+
+            $oldRole = $user->role;
+            $user->update(['role' => $role]);
+
+            \Illuminate\Support\Facades\Log::info('User role changed', [
+                'actor' => $actor->username,
+                'target' => $user->username,
+                'from' => $oldRole,
+                'to' => $role,
+            ]);
+
+            $changed[] = $user->name . ' → ' . $role;
+        }
+
+        if ($errors) {
+            return redirect()->back()
+                ->with('error', implode('; ', $errors))
+                ->with('success', count($changed) ? count($changed) . ' role berhasil diubah.' : null);
+        }
+
+        return redirect()->back()->with('success', count($changed) . ' role berhasil diubah.');
+    }
+
     public function ResetPassword($id){
     // 3. Cek password lama
 

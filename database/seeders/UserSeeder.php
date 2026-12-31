@@ -19,6 +19,8 @@ class UserSeeder extends Seeder
         User::factory()->create([
             'uuid'=> Str::uuid(36),
             'name' => 'admin',
+            'username' => 'admin',
+            'role' => 'direktur',
             'email' => 'admin@gmail.com',
             'password' => Hash::make('123456'),
         ]);

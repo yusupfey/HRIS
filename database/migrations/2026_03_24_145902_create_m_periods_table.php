@@ -11,17 +11,19 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('m_periods', function (Blueprint $table) {
-            $table->id();
-            $table->string('name', 50);
-            $table->date('start_date');
-            $table->date('end_date');
-            $table->string('description', 50)->nullable();
-            $table->enum('status', ['open', 'closed'])->default('open');
-            $table->timestamps();
+        if (!Schema::hasTable('m_periods')) {
+            Schema::create('m_periods', function (Blueprint $table) {
+                $table->id();
+                $table->string('name', 50);
+                $table->date('start_date');
+                $table->date('end_date');
+                $table->string('description', 50)->nullable();
+                $table->enum('status', ['open', 'closed'])->default('open');
+                $table->timestamps();
 
-            $table->unique(['start_date', 'end_date']);
-        });
+                $table->unique(['start_date', 'end_date']);
+            });
+        }
     }
 
     /**

@@ -19,14 +19,24 @@ class ApproveController extends Controller
 {
     public function index()
     {
-        $uuid = Session::get('uuid');
+        $user = request()->user();
+        $uuid = $user?->uuid ?? Session::get('uuid');
+        $role = strtolower(trim((string) ($user?->role ?? '')));
+
+        // kepala_unit: lihat step 1 yang ditugaskan ke dia
+        // sdm/direktur/admin: lihat step 2 (uuid_atasan null = pool SDM) + yang ditugaskan ke dia
+        $isSdmLike = in_array($role, ['sdm', 'direktur', 'admin'], true);
+        $whereApprove = $isSdmLike
+            ? "(approve.uuid_atasan = ? OR (approve.uuid_atasan IS NULL AND approve.approval_step = 2))"
+            : "(approve.uuid_atasan = ? AND (approve.approval_step = 1 OR approve.approval_step IS NULL))";
+
         $data['cuti'] = DB::select("SELECT employees.name, dr.val_name, units.name as unit, approve.*
         FROM `approve`
          JOIN cuti ON cuti.id = approve.id_permohonan 
         INNER JOIN d_references dr on dr.val=cuti.jenis_cuti and reference_id=1
         INNER JOIN employees ON employees.uuid = cuti.uuid_karyawan 
         INNER JOIN units ON employees.id_unit = units.id
-        WHERE uuid_atasan = '$uuid' AND approve.approve IS NULL AND jenis_permohonan = 1");
+        WHERE $whereApprove AND approve.approve IS NULL AND jenis_permohonan = 1", [$uuid]);
 // dd($data);
         $data['izin'] = DB::select("SELECT employees.name, units.name as unit, approve.*, d_references.val_name
         FROM `approve`
@@ -34,7 +44,7 @@ class ApproveController extends Controller
         INNER JOIN employees ON employees.uuid = izin.uuid_karyawan
         INNER JOIN units ON employees.id_unit = units.id
         INNER JOIN d_references ON d_references.val = approve.jenis_permohonan and d_references.reference_id = 2
-        WHERE uuid_atasan = '$uuid' AND approve.approve IS NULL AND approve.jenis_permohonan = 3 ");
+        WHERE $whereApprove AND approve.approve IS NULL AND approve.jenis_permohonan = 3 ", [$uuid]);
 // dd($data);
         $data['ubahjadwal'] = DB::select("SELECT pemohon.name AS pemohon_name, pengganti.name AS pengganti_name, d_references.val_name, units.name AS unit,  approve.*
         FROM `approve` 
@@ -45,7 +55,7 @@ class ApproveController extends Controller
         -- INNER JOIN shifts AS sa ON sa.id = ubahjadwal.shift_awal  
         -- INNER JOIN shifts AS sp ON sp.id = ubahjadwal.shift_pengganti  
         INNER JOIN d_references ON d_references.val = approve.jenis_permohonan and d_references.reference_id = 2
-        WHERE uuid_atasan = '$uuid' AND approve.approve IS NULL AND jenis_permohonan = 2");
+        WHERE $whereApprove AND approve.approve IS NULL AND jenis_permohonan = 2", [$uuid]);
 // dd($data);
         $data['sakit'] = DB::select("SELECT sakit.*, approve.*,employees.name AS karyawan_name,  d_references.val_name, units.name AS unit
         FROM `approve`
@@ -53,7 +63,7 @@ class ApproveController extends Controller
         INNER JOIN employees ON employees.uuid = sakit.uuid_karyawan
         INNER JOIN units ON employees.id_unit = units.id
         INNER JOIN d_references ON d_references.val = approve.jenis_permohonan
-        WHERE uuid_atasan = '$uuid' AND approve.approve IS NULL AND jenis_permohonan = 4");
+        WHERE $whereApprove AND approve.approve IS NULL AND jenis_permohonan = 4", [$uuid]);
 
         // dd($data);
         // DB::enableQueryLog(); // Enable query log
@@ -182,19 +192,19 @@ class ApproveController extends Controller
             $approve = DB::select("SELECT e1.*, approve.*, units.name as unit FROM `approve` 
             INNER JOIN employees e1 on e1.uuid=approve.uuid_atasan
             INNER JOIN units on e1.id_unit=units.id
-            where approve.id_permohonan=$request->id and approve.jenis_permohonan=1");
+            where approve.id_permohonan=? and approve.jenis_permohonan=1", [$request->id]);
             return response()->json(['cuti' => $data, 'approve' => $approve]);
         } else if ($get === 'izin') {
             $data = DB::select("SELECT e1.name, units.name as unit, izin.* FROM izin
             INNER JOIN employees e1 on e1.uuid=izin.uuid_karyawan
             INNER JOIN units on e1.id_unit=units.id
-            where izin.id=$request->id");
+            where izin.id=?", [$request->id]);
             // dd($data);
 
             $approve = DB::select("SELECT e1.*, approve.*, units.name as unit FROM `approve` 
             INNER JOIN employees e1 on e1.uuid=approve.uuid_atasan 
             INNER JOIN units on e1.id_unit=units.id
-            where approve.id_permohonan=$request->id and approve.jenis_permohonan=3");
+            where approve.id_permohonan=? and approve.jenis_permohonan=3", [$request->id]);
             return response()->json(['izin'=> $data, 'approve' => $approve]);
         } else if ($get === 'ubahjadwal') {
             $data = DB::select("SELECT e1.name,e2.name as pengganti, units.name as unit,sa.name AS shift_name, sp.name AS shift_names, ubahjadwal.* FROM ubahjadwal
@@ -203,12 +213,12 @@ class ApproveController extends Controller
             INNER JOIN shifts AS sa ON sa.id = ubahjadwal.shift_awal  
             INNER JOIN shifts AS sp ON sp.id = ubahjadwal.shift_pengganti 
             INNER JOIN units on e1.id_unit=units.id
-            where ubahjadwal.id=$request->id");
+            where ubahjadwal.id=?", [$id_permohonan]);
 
             $approve = DB::select("SELECT e1.*, approve.*, units.name as unit FROM `approve` 
             INNER JOIN employees e1 on e1.uuid=approve.uuid_atasan 
             INNER JOIN units on e1.id_unit=units.id
-            where approve.id_permohonan=$request->id and approve.jenis_permohonan=2");
+            where approve.id_permohonan=? and approve.jenis_permohonan=2", [$id_permohonan]);
             return response()->json(['ubahjadwal' => $data, 'approve' => $approve]);
         } else if ($get === 'sakit') {
             
@@ -216,39 +226,88 @@ class ApproveController extends Controller
             FROM sakit
             INNER JOIN employees ON employees.uuid = sakit.uuid_karyawan
             INNER JOIN units ON employees.id_unit = units.id
-            WHERE sakit.id =  $request->id");
+            WHERE sakit.id =  ?", [$request->id]);
             // dd($data);
             $approve = DB::select("SELECT e1.*, approve.*, units.name as unit FROM approve
                 INNER JOIN employees e1 on e1.uuid = approve.uuid_atasan
                 INNER JOIN units on e1.id_unit = units.id
-                WHERE approve.id_permohonan = $request->id and approve.jenis_permohonan=4");
+                WHERE approve.id_permohonan = ? and approve.jenis_permohonan=4", [$request->id]);
             // Kembalikan response JSON
             return response()->json(['sakit' => $data, 'approve' => $approve]);
         }
         
     }
     public function store($get, Request $request){
-        $uuid = Session::get('uuid');
-        // approve::where([
-        //     ['id_permohonan','=',$request->id_permohonan],
-        //     ['jenis_permohonan','=',$request->jenis_permohonan],
-        //     ['uuid_atasan','=',$uuid]
-        // ]);
+        $user = $request->user();
+        $uuid = $user->uuid;
+        $role = strtolower(trim((string) $user->role));
+
+        $existingApproves = Approve::where([
+            'id_permohonan' => $request->id_permohonan,
+            'jenis_permohonan' => $request->jenis_permohonan,
+        ])->get();
+
+        $hasStep1 = $existingApproves->contains(fn($a) => (int)$a->approval_step === 1);
+        $hasStep2 = $existingApproves->contains(fn($a) => (int)$a->approval_step === 2);
+
+        // aturan:
+        // - karyawan: step1 (kepala_unit) + step2 (SDM), bisa approve duluan tanpa mengunci
+        // - kepala_unit: langsung step2 (SDM) saja
+        $canApprove = false;
+        $approvalStep = null;
+        $isKepalaUnit = $role === 'kepala_unit';
+        $isSdmLike = in_array($role, ['sdm', 'direktur', 'admin'], true);
+
+        if ($isKepalaUnit) {
+            $canApprove = true;
+            $approvalStep = 1; // kepala unit selalu isi step 1
+        } elseif ($isSdmLike) {
+            $canApprove = true;
+            $approvalStep = 2; // SDM isi step 2
+        }
+
+        if (!$canApprove) {
+            return response()->json([
+                'metadata' => ['code' => 403, 'message' => 'Tidak memiliki akses approve']
+            ], 403);
+        }
+
         try {
-            Approve::where([
-                ['id_permohonan','=',$request->id_permohonan],
-                ['jenis_permohonan','=',$request->jenis_permohonan],
-                ['uuid_atasan','=',$uuid]
-            ])->update([
-                'approve'=>$get === 'approved' ? 1:0,
-                'approve_date'=>date('Y-m-d h:m:s'),
-            ]);
+            $whereConditions = [
+                'id_permohonan' => $request->id_permohonan,
+                'jenis_permohonan' => $request->jenis_permohonan,
+            ];
+            if ($approvalStep === 1) {
+                $whereConditions['uuid_atasan'] = $uuid; // kepala unit spesifik
+            }
+            // step2 (SDM): tidak dikunci ke uuid_atasan tertentu
+
+            $updateData = [
+                'approve' => $get === 'approved' ? 1 : 0,
+                'approve_date' => date('Y-m-d H:i:s'),
+            ];
+            // set step hanya jika belum ada / masih null
+            if ($approvalStep) {
+                $updateData['approval_step'] = $approvalStep;
+            }
+            // catat siapa yang approve (penting untuk step2 pool SDM)
+            if ($approvalStep === 2) {
+                $updateData['uuid_atasan'] = $uuid;
+            }
+
+            Approve::where($whereConditions)->update($updateData);
+
             $data = Approve::where(['id_permohonan'=>$request->id_permohonan,'jenis_permohonan'=>$request->jenis_permohonan])->get();
             $count = 0;
+            $hasStep1Approved = false;
+            $hasStep2Approved = false;
             foreach ($data as $key => $value) {
-                if($value->approve == 1 && $value->approve_date != null){
+                $approved = ((int)$value->approve === 1 && $value->approve_date != null);
+                if ($approved) {
                     $count = $count + 1;
                 }
+                if ($approved && (int)$value->approval_step === 1) $hasStep1Approved = true;
+                if ($approved && (int)$value->approval_step === 2) $hasStep2Approved = true;
             }
             if($get !== 'approved' && $request->jenis_permohonan==1){
                 cuti::where('id', $request->id_permohonan)
@@ -256,8 +315,22 @@ class ApproveController extends Controller
                     'status' => 9
                 ]);
             }
-            // dd(count($data));
-            if($count === count($data)){
+
+            // final approve:
+            // - jika ada step1 dan step2: butuh keduanya (karyawan flow, bisa approve duluan tanpa mengunci)
+            // - jika hanya step2: cukup step2 (kepala unit flow / direct SDM)
+            $needsStep1 = $data->contains(fn($a) => (int)$a->approval_step === 1);
+            $needsStep2 = $data->contains(fn($a) => (int)$a->approval_step === 2);
+            $fullyApproved = false;
+            if ($needsStep1 && $needsStep2) {
+                $fullyApproved = $hasStep1Approved && $hasStep2Approved;
+            } elseif ($needsStep2) {
+                $fullyApproved = $hasStep2Approved;
+            } else {
+                $fullyApproved = ($count === count($data) && count($data) > 0);
+            }
+
+            if($fullyApproved){
                 switch ($request->jenis_permohonan) {
                     case '1': // cuti
                         try {
@@ -296,7 +369,7 @@ class ApproveController extends Controller
                                 // ])->update(['shift_id' => $shift_pemohon->shift_id]);
                             }
                         } catch (\Throwable $th) {
-                            dd($th);
+                            \Log::error($th);
                         }
                         break;
                         case '2': // tukar shift
@@ -344,7 +417,7 @@ class ApproveController extends Controller
                                     }
                                 }
                             } catch (\Throwable $th) {
-                                dd($th);
+                                \Log::error($th);
                             }
                             break;
                                                                     
@@ -395,7 +468,7 @@ class ApproveController extends Controller
                             }
                         } catch (\Throwable $th) {
                             // Tangani error dengan debug
-                            dd($th);
+                            \Log::error($th);
                         }
                         break;
                     
@@ -432,32 +505,43 @@ class ApproveController extends Controller
     }
 
     //mobile apps
-    public function dataForMobile($get, $id_permohonan)
+    public function dataForMobile($get, $id_permohonan, Request $request)
     {
+        $uuid = $request->user()->uuid;
+        // hanya atasan yang berwenang boleh melihat detail
+        $isApprover = DB::table('approve')
+            ->where('id_permohonan', $id_permohonan)
+            ->where('uuid_atasan', $uuid)
+            ->exists();
+
+        if (!$isApprover) {
+            return response()->json(['message' => 'Tidak punya akses'], 403);
+        }
+
         if ($get === 'cuti') {
             $data = DB::select("SELECT e1.name, units.name as unit, cuti.*, e2.name as pengganti_name, dr.val_name FROM cuti
             LEFT JOIN employees e1 on e1.uuid=cuti.uuid_karyawan
             LEFT JOIN units on e1.id_unit=units.id
             LEFT JOIN d_references dr on dr.val=cuti.jenis_cuti and reference_id=1
             LEFT JOIN employees e2 on e2.uuid=cuti.karyawan_pengganti 
-            where cuti.id=$id_permohonan");
+            where cuti.id=?", [$id_permohonan]);
 
             $approve = DB::select("SELECT e1.*, approve.*, units.name as unit FROM `approve` 
             INNER JOIN employees e1 on e1.uuid=approve.uuid_atasan
             INNER JOIN units on e1.id_unit=units.id
-            where approve.id_permohonan=$id_permohonan and approve.jenis_permohonan=1");
+            where approve.id_permohonan=? and approve.jenis_permohonan=1", [$id_permohonan]);
             return response()->json(['data' => $data, 'approve' => $approve]);
         } else if ($get === 'izin') {
             $data = DB::select("SELECT e1.name, units.name as unit, izin.* FROM izin
             INNER JOIN employees e1 on e1.uuid=izin.uuid_karyawan
             INNER JOIN units on e1.id_unit=units.id
-            where izin.id=$request->id");
+            where izin.id=?", [$id_permohonan]);
             // dd($data);
 
             $approve = DB::select("SELECT e1.*, approve.*, units.name as unit FROM `approve` 
             INNER JOIN employees e1 on e1.uuid=approve.uuid_atasan 
             INNER JOIN units on e1.id_unit=units.id
-            where approve.id_permohonan=$request->id and approve.jenis_permohonan=3");
+            where approve.id_permohonan=? and approve.jenis_permohonan=3", [$id_permohonan]);
             return response()->json(['data'=> $data, 'approve' => $approve]);
         } else if ($get === 'ubahjadwal') {
             $data = DB::select("SELECT e1.name,e2.name as pengganti, units.name as unit,sa.name AS shift_name, sp.name AS shift_names, ubahjadwal.* FROM ubahjadwal
@@ -466,12 +550,12 @@ class ApproveController extends Controller
             INNER JOIN shifts AS sa ON sa.id = ubahjadwal.shift_awal  
             INNER JOIN shifts AS sp ON sp.id = ubahjadwal.shift_pengganti 
             INNER JOIN units on e1.id_unit=units.id
-            where ubahjadwal.id=$request->id");
+            where ubahjadwal.id=?", [$id_permohonan]);
 
             $approve = DB::select("SELECT e1.*, approve.*, units.name as unit FROM `approve` 
             INNER JOIN employees e1 on e1.uuid=approve.uuid_atasan 
             INNER JOIN units on e1.id_unit=units.id
-            where approve.id_permohonan=$request->id and approve.jenis_permohonan=2");
+            where approve.id_permohonan=? and approve.jenis_permohonan=2", [$id_permohonan]);
             return response()->json(['data' => $data, 'approve' => $approve]);
         } else if ($get === 'sakit') {
             
@@ -479,18 +563,27 @@ class ApproveController extends Controller
             FROM sakit
             INNER JOIN employees ON employees.uuid = sakit.uuid_karyawan
             INNER JOIN units ON employees.id_unit = units.id
-            WHERE sakit.id =  $id_permohonan");
+            WHERE sakit.id =  ?", [$id_permohonan]);
             // dd($data);
             $approve = DB::select("SELECT e1.*, approve.*, units.name as unit FROM approve
                 INNER JOIN employees e1 on e1.uuid = approve.uuid_atasan
                 INNER JOIN units on e1.id_unit = units.id
-                WHERE approve.id_permohonan = $id_permohonan and approve.jenis_permohonan=4");
+                WHERE approve.id_permohonan = ? and approve.jenis_permohonan=4", [$id_permohonan]);
             // Kembalikan response JSON
             return response()->json(['data' => $data, 'approve' => $approve, 'path'=>Storage::url('uploads/sakit/3flOCB3Ae6QHQs6j0IyrtuzkVVQDoqjD7Ni7V5lX.jpg')]);
         }
         
     }
-    public function getDataForMobileApproval($uuid){
+    public function getDataForMobileApproval(Request $request)
+    {
+        $user = $request->user();
+        $uuid = $user->uuid;
+        $role = strtolower(trim((string) $user->role));
+        $isSdmLike = in_array($role, ['sdm', 'direktur', 'admin'], true);
+        $whereApprove = $isSdmLike
+            ? "(a.uuid_atasan = ? OR (a.uuid_atasan IS NULL AND a.approval_step = 2))"
+            : "(a.uuid_atasan = ? AND (a.approval_step = 1 OR a.approval_step IS NULL))";
+
         /**
          * 1. cuti
          * 4/sakit
@@ -499,7 +592,7 @@ class ApproveController extends Controller
             inner join d_references dr on a.jenis_permohonan = dr.val  and dr.reference_id =2
             inner join sakit s on a.id_permohonan = s.id
             inner join employees e on s.uuid_karyawan  = e.uuid
-            where a.uuid_atasan ='$uuid'
+            where $whereApprove
             and a.jenis_permohonan =4
             and approve is null
             UNION 
@@ -507,9 +600,9 @@ class ApproveController extends Controller
             inner join d_references dr on a.jenis_permohonan = dr.val  and dr.reference_id =2
             inner join cuti s on a.id_permohonan = s.id
             inner join employees e on s.uuid_karyawan  = e.uuid
-            where a.uuid_atasan ='$uuid'
+            where $whereApprove
             and a.jenis_permohonan =1
-            and approve is null");
+            and approve is null", [$uuid, $uuid]);
         $resp = [
             "metadata"=>[
                 "code"=>200,
@@ -520,7 +613,9 @@ class ApproveController extends Controller
         return response()->json($resp,200);
         
     }
-    public function getDataPermohonanForMobileApproval($uuid){
+    public function getDataPermohonanForMobileApproval(Request $request)
+    {
+        $uuid = $request->user()->uuid;
         /**
          * 1. cuti
          * 4/sakit
@@ -528,12 +623,12 @@ class ApproveController extends Controller
         $data = DB::select("select s.id,s.tanggal,e.name,s.uuid_karyawan, dr.val_name, dr.val_name,'1' as jenis_permohonan from cuti s
             inner join d_references dr on dr.val=1  and dr.reference_id =2
             inner join employees e on s.uuid_karyawan  = e.uuid
-            where s.uuid_karyawan ='$uuid'
+            where s.uuid_karyawan =?
             UNION 
             select s.id,s.tanggal,e.name,s.uuid_karyawan, dr.val_name, dr.val_name, '4' as jenis_permohonan from sakit s
             inner join d_references dr on dr.val=4  and dr.reference_id =2
             inner join employees e on s.uuid_karyawan  = e.uuid
-            where s.uuid_karyawan ='$uuid'");
+            where s.uuid_karyawan =?", [$uuid, $uuid]);
         $resp = [
             "metadata"=>[
                 "code"=>200,
@@ -545,7 +640,7 @@ class ApproveController extends Controller
         
     }
     public function storeApproveMobile($get, Request $request){
-        $uuid = $request->uuid;
+        $uuid = $request->user()->uuid;
         
 // date_default_timezone_set('Asia/Jakarta');
 // $realtime = date('H:i:s');
@@ -561,7 +656,7 @@ class ApproveController extends Controller
                 ['uuid_atasan','=',$uuid]
             ])->update([
                 'approve'=>$get === 'approved' ? 1:0,
-                'approve_date'=>date('Y-m-d h:m:s'),
+                'approve_date'=>date('Y-m-d H:i:s'),
             ]);
             $data = Approve::where(['id_permohonan'=>$request->id_permohonan,'jenis_permohonan'=>$request->jenis_permohonan])->get();
             $count = 0;
@@ -610,7 +705,7 @@ class ApproveController extends Controller
                                 // ])->update(['shift_id' => $shift_pemohon->shift_id]);
                             }
                         } catch (\Throwable $th) {
-                            dd($th);
+                            \Log::error($th);
                         }
                         break;
                         case '2': // tukar shift
@@ -658,7 +753,7 @@ class ApproveController extends Controller
                                     }
                                 }
                             } catch (\Throwable $th) {
-                                dd($th);
+                                \Log::error($th);
                             }
                             break;
                                                                     
@@ -709,7 +804,7 @@ class ApproveController extends Controller
                             }
                         } catch (\Throwable $th) {
                             // Tangani error dengan debug
-                            dd($th);
+                            \Log::error($th);
                         }
                         break;
                     

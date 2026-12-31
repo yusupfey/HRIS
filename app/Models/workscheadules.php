@@ -22,6 +22,10 @@ class workscheadules extends Model
     {
         return $this->belongsTo(Shift::class,'shift_id', 'id');
     }
+    public function shift()
+    {
+        return $this->belongsTo(Shift::class, 'shift_id', 'id');
+    }
 
 // Model WorkSchedule
 // public function shift()

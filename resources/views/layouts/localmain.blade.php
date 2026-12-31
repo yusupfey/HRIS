@@ -216,9 +216,12 @@
                         @endif
 
                         <li>
-                            <a class="dropdown-item d-flex align-items-center text-danger" href="/logout-akun">
-                                <i class="bx bx-log-out me-2 text-danger"></i> <span>Keluar Sistem</span>
-                            </a>
+                            <form class="dropdown-item d-flex align-items-center text-danger" method="POST" action="/logout-akun">
+                                @csrf
+                                <button type="submit" class="btn btn-link dropdown-item d-flex align-items-center text-danger" style="background:none;border:none;width:100%;text-decoration:none;color:inherit;">
+                                    <i class="bx bx-log-out me-2 text-danger"></i> <span>Keluar Sistem</span>
+                                </button>
+                            </form>
                         </li>
                     </ul>
                 </li>

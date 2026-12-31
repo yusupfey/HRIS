@@ -185,7 +185,7 @@
                                                 <a href="/formupdatee/{{$item->id}}" class="btn-action btn-act-warning" title="Edit Data"><i class="bx bx-edit"></i></a>
                                                 <button onclick="modalApprove({{$item->id}}, 1, 'info')" class="btn-action btn-act-info" title="Lihat Detail"><i class="bx bx-info-circle"></i></button>
                                                 <a href="javascript:void(0)" class="btn-action btn-act-danger" onclick="confirmDelete({{ $item->id}})" title="Hapus"><i class="bx bx-trash"></i></a>
-                                                <form id="delete-form-{{ $item->id}}" action="/cuti/delete/{{ $item->id }}" method="GET" style="display: none;"></form>
+                                                <form id="delete-form-{{ $item->id}}" action="/cuti/delete/{{ $item->id }}" method="POST" style="display: none;">@csrf @method('DELETE')</form>
                                             @else
                                                 <button onclick="modalApprove({{$item->id}}, 1, 'info')" class="btn-action btn-act-info" title="Lihat Detail"><i class="bx bx-info-circle"></i></button>
                                             @endif 

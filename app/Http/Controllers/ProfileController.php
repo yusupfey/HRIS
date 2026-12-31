@@ -34,7 +34,7 @@ class ProfileController extends Controller
         // $position = Location::get('192.168.103.81');
         // $position = $request->getIp();
         $ip = $request->ip();
-        dd($ip);
+        return $ip;
     }
 
     public function update(ProfileUpdateRequest $request): RedirectResponse

@@ -103,7 +103,22 @@
                             Welcome back, {{ Auth::user()->name }}! 👋
                         </h3>
                     </div>
+                    @if($pendingApprovals > 0)
+                        <a href="{{ url('/approve') }}" class="btn btn-warning d-flex align-items-center gap-1" title="Buka halaman approve">
+                            <i class="bx bx-bell"></i> {{ $pendingApprovals }} permintaan approval menunggu
+                        </a>
+                    @endif
                 </div>
+
+                @if($pendingApprovals > 0)
+                    <div class="alert alert-warning alert-dismissible fade show d-flex align-items-center" role="alert" style="z-index: 10;">
+                        <i class="bx bx-bell fs-5 me-2"></i>
+                        <div>{{ $pendingApprovals }} permintaan persetujuan menunggu di proses. Klik untuk langsung mengelola.
+                        <a href="{{ url('/approve') }}" class="alert-link">Buka halaman Approve</a>.
+                        </div>
+                        <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                @endif
 
                 <div class="card-custom attendance-widget p-4 mb-4">
                     <input type="hidden" id="schd_id" value="{{$data->id ?? null}}">
