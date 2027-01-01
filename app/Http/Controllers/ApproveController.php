@@ -213,12 +213,12 @@ class ApproveController extends Controller
             INNER JOIN shifts AS sa ON sa.id = ubahjadwal.shift_awal  
             INNER JOIN shifts AS sp ON sp.id = ubahjadwal.shift_pengganti 
             INNER JOIN units on e1.id_unit=units.id
-            where ubahjadwal.id=?", [$id_permohonan]);
+            where ubahjadwal.id=?", [$request->id]);
 
             $approve = DB::select("SELECT e1.*, approve.*, units.name as unit FROM `approve` 
             INNER JOIN employees e1 on e1.uuid=approve.uuid_atasan 
             INNER JOIN units on e1.id_unit=units.id
-            where approve.id_permohonan=? and approve.jenis_permohonan=2", [$id_permohonan]);
+            where approve.id_permohonan=? and approve.jenis_permohonan=2", [$request->id]);
             return response()->json(['ubahjadwal' => $data, 'approve' => $approve]);
         } else if ($get === 'sakit') {
             
