@@ -706,7 +706,7 @@
                                     Swal.fire('Gagal', 'Terjadi kesalahan sistem', 'error');
                                 }
                             },
-                            error:function(res){ Swal.fire('Error', 'Server tidak merespon.', 'error'); }
+                            error:function(res){ Swal.fire('Gagal', res.responseJSON?.metadata?.message || 'Server tidak merespon.', 'error'); }
                         });
                     }
                 });
