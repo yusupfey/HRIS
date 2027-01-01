@@ -238,65 +238,74 @@ class ApproveController extends Controller
         
     }
     public function store($get, Request $request){
+        return $this->sekaliSaja($request, fn() => $this->prosesPersetujuanWeb($get, $request));
+    }
+
+    // Kunci baris pengajuan: setelah disetujui tidak bisa diproses lagi,
+    // sehingga jadwal tidak pernah diubah dua kali.
+    private function sekaliSaja(Request $request, \Closure $proses)
+    {
+        $tabel = ['1' => 'cuti', '2' => 'ubahjadwal', '3' => 'izin', '4' => 'sakit'][(string) $request->jenis_permohonan] ?? null;
+        abort_if($tabel === null, 422, 'Jenis permohonan tidak dikenal.');
+
+        return DB::transaction(function () use ($tabel, $request, $proses) {
+            $pengajuan = DB::table($tabel)->where('id', $request->id_permohonan)->lockForUpdate()->first();
+            abort_if($pengajuan === null, 404, 'Pengajuan tidak ditemukan.');
+
+            if ((int) $pengajuan->status === 1) {
+                return response()->json(['metadata' => ['code' => 409, 'message' => 'Pengajuan sudah disetujui']], 409);
+            }
+
+            return $proses();
+        });
+    }
+
+    // Kepala unit hanya mengisi barisnya sendiri; SDM/direktur/admin hanya mengisi
+    // baris tahap 2. Mengembalikan false kalau pengguna tidak punya baris untuk diisi.
+    private function isiKeputusan($get, Request $request): bool
+    {
         $user = $request->user();
-        $uuid = $user->uuid;
         $role = strtolower(trim((string) $user->role));
 
-        $existingApproves = Approve::where([
+        $baris = Approve::where([
             'id_permohonan' => $request->id_permohonan,
             'jenis_permohonan' => $request->jenis_permohonan,
         ])->get();
 
-        $hasStep1 = $existingApproves->contains(fn($a) => (int)$a->approval_step === 1);
-        $hasStep2 = $existingApproves->contains(fn($a) => (int)$a->approval_step === 2);
+        $milikSendiri = $baris->filter(fn($a) => $a->uuid_atasan === $user->uuid && (int) $a->approval_step !== 2);
+        $tahapSdm = $baris->filter(fn($a) => (int) $a->approval_step === 2);
+        $bolehSdm = in_array($role, ['sdm', 'direktur', 'admin'], true) && $tahapSdm->isNotEmpty();
 
-        // aturan:
-        // - karyawan: step1 (kepala_unit) + step2 (SDM), bisa approve duluan tanpa mengunci
-        // - kepala_unit: langsung step2 (SDM) saja
-        $canApprove = false;
-        $approvalStep = null;
-        $isKepalaUnit = $role === 'kepala_unit';
-        $isSdmLike = in_array($role, ['sdm', 'direktur', 'admin'], true);
+        $keputusan = [
+            'approve' => $get === 'approved' ? 1 : 0,
+            'approve_date' => date('Y-m-d H:i:s'),
+        ];
 
-        if ($isKepalaUnit) {
-            $canApprove = true;
-            $approvalStep = 1; // kepala unit selalu isi step 1
-        } elseif ($isSdmLike) {
-            $canApprove = true;
-            $approvalStep = 2; // SDM isi step 2
+        if ($milikSendiri->contains(fn($a) => $a->approve_date === null) || (!$bolehSdm && $milikSendiri->isNotEmpty())) {
+            Approve::whereIn('id', $milikSendiri->pluck('id'))->update($keputusan);
+            return true;
         }
 
-        if (!$canApprove) {
+        if ($bolehSdm) {
+            Approve::whereIn('id', $tahapSdm->pluck('id'))->update($keputusan + ['uuid_atasan' => $user->uuid]);
+            return true;
+        }
+
+        return false;
+    }
+
+    private function prosesPersetujuanWeb($get, Request $request){
+        $user = $request->user();
+        $uuid = $user->uuid;
+        $role = strtolower(trim((string) $user->role));
+
+        if (!in_array($role, ['kepala_unit', 'sdm', 'direktur', 'admin'], true) || !$this->isiKeputusan($get, $request)) {
             return response()->json([
                 'metadata' => ['code' => 403, 'message' => 'Tidak memiliki akses approve']
             ], 403);
         }
 
         try {
-            $whereConditions = [
-                'id_permohonan' => $request->id_permohonan,
-                'jenis_permohonan' => $request->jenis_permohonan,
-            ];
-            if ($approvalStep === 1) {
-                $whereConditions['uuid_atasan'] = $uuid; // kepala unit spesifik
-            }
-            // step2 (SDM): tidak dikunci ke uuid_atasan tertentu
-
-            $updateData = [
-                'approve' => $get === 'approved' ? 1 : 0,
-                'approve_date' => date('Y-m-d H:i:s'),
-            ];
-            // set step hanya jika belum ada / masih null
-            if ($approvalStep) {
-                $updateData['approval_step'] = $approvalStep;
-            }
-            // catat siapa yang approve (penting untuk step2 pool SDM)
-            if ($approvalStep === 2) {
-                $updateData['uuid_atasan'] = $uuid;
-            }
-
-            Approve::where($whereConditions)->update($updateData);
-
             $data = Approve::where(['id_permohonan'=>$request->id_permohonan,'jenis_permohonan'=>$request->jenis_permohonan])->get();
             $count = 0;
             $hasStep1Approved = false;
@@ -640,24 +649,18 @@ class ApproveController extends Controller
         
     }
     public function storeApproveMobile($get, Request $request){
+        return $this->sekaliSaja($request, fn() => $this->prosesPersetujuanMobile($get, $request));
+    }
+
+    private function prosesPersetujuanMobile($get, Request $request){
+        if (!$this->isiKeputusan($get, $request)) {
+            return response()->json(['message' => 'Tidak punya akses'], 403);
+        }
         $uuid = $request->user()->uuid;
         
 // date_default_timezone_set('Asia/Jakarta');
 // $realtime = date('H:i:s');
-        approve::where([
-            ['id_permohonan','=',$request->id_permohonan],
-            ['jenis_permohonan','=',$request->jenis_permohonan],
-            ['uuid_atasan','=',$uuid]
-        ]);
         try {
-            Approve::where([
-                ['id_permohonan','=',$request->id_permohonan],
-                ['jenis_permohonan','=',$request->jenis_permohonan],
-                ['uuid_atasan','=',$uuid]
-            ])->update([
-                'approve'=>$get === 'approved' ? 1:0,
-                'approve_date'=>date('Y-m-d H:i:s'),
-            ]);
             $data = Approve::where(['id_permohonan'=>$request->id_permohonan,'jenis_permohonan'=>$request->jenis_permohonan])->get();
             $count = 0;
             foreach ($data as $key => $value) {
