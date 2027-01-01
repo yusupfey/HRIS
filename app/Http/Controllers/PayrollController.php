@@ -278,6 +278,16 @@ class PayrollController extends Controller
             ], 404);
         }
 
+        // 🔥 validasi akses: hanya pemilik slip atau role admin/sdm/direktur
+        $authUser = Auth::user();
+        $allowedRole = in_array(strtolower(trim((string) $authUser->role)), ['admin', 'sdm', 'direktur'], true);
+        if (!$allowedRole && $payroll->employee_id !== $authUser->uuid) {
+            return response()->json([
+                'code' => 403,
+                'message' => 'Tidak punya akses untuk slip ini',
+            ], 403);
+        }
+
         // 🔥 validasi file_path
         if (!$payroll->path_slip) {
             return response()->json([

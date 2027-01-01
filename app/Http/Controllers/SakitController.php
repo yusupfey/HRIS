@@ -158,7 +158,8 @@ class SakitController extends Controller
     
 
     public function edit($id){
-        $sakit = Sakit::find($id);
+        $sakit = Sakit::findOrFail($id);
+        abort_unless($sakit->uuid_karyawan === auth()->user()->uuid, 403, 'Bukan pengajuan Anda.');
         // dd($sakit);
         $units = DB::table('units')->get();
         // dd($units);
@@ -171,7 +172,8 @@ class SakitController extends Controller
                 'keterangan' => 'required|string',
                 'days' => 'required|integer',
             ]);
-            $sakit = Sakit::find($id);
+            $sakit = Sakit::findOrFail($id);
+            abort_unless($sakit->uuid_karyawan === auth()->user()->uuid, 403, 'Bukan pengajuan Anda.');
     // dd($request->hasFile('path'));
             if ($request->hasFile('path')) {
                 $file = $request->file('path');
@@ -201,7 +203,8 @@ class SakitController extends Controller
     }
     public function hapus($sakit){
 
-        $sakit = sakit::find($sakit);
+        $sakit = sakit::findOrFail($sakit);
+        abort_unless($sakit->uuid_karyawan === auth()->user()->uuid, 403, 'Bukan pengajuan Anda.');
         if($sakit){
             Approve::where('id_permohonan', $sakit->id)->delete();
             if ($sakit->path) {

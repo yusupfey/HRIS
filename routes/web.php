@@ -49,6 +49,7 @@ Route::middleware('auth')->group(function () {
 
 Route::middleware(['auth'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard/today-schd', [DashboardController::class, 'TodaySchd']);
     Route::post('/absen/store',[DashboardController::class,'absen']);
 
 
@@ -94,7 +95,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/employees/{uuid}', [EmployeeController::class, 'update'])->name('employees.update');
     Route::post('/employees/face/enroll', [EmployeeController::class, 'enrollFace']);
     Route::get('/employees/{uuid}', [EmployeeController::class, 'show'])->name('employees.show');
-    Route::post('/employees/{id}/delete', [EmployeeController::class, 'destroy'])->name('employees.destroy');
+    Route::post('/employees/{id}/delete', [EmployeeController::class, 'destroy'])->middleware('role:direktur,admin,sdm')->name('employees.destroy');
     // shift
 
     Route::get('/shift',[shiftController::class,'index']);
@@ -179,13 +180,15 @@ Route::middleware(['auth'])->group(function () {
 
     });
 
+    // Dashboard charts (data personal, semua role login)
+    Route::post('/monitoring/dashboard/schedule', [MonitoringController::class, 'chart']);
+    Route::get('/monitoring/dashboard/kedatangan', [MonitoringController::class, 'ChartKedatangan']);
+
     Route::prefix('monitoring')->middleware('role:direktur,admin,sdm')->group(function(){
         Route::get('/', [MonitoringController::class, 'index']);
         Route::get('/cuti', [MonitoringController::class, 'cuti']);
         Route::get('/cuti/data', [MonitoringController::class, 'MonitoringCuti']);
         Route::post('/data', [MonitoringController::class, 'monitoringData']);
-        Route::post('/dashboard/schedule', [MonitoringController::class, 'chart']);
-        Route::get('/dashboard/kedatangan', [MonitoringController::class, 'ChartKedatangan']);
     });
     Route::prefix('export')->middleware('role:direktur,admin,sdm')->group(function(){
         Route::get('laporan/bulanan', [MonitoringController::class, 'bulanan_data_export']);
@@ -201,15 +204,19 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/bulanan/data', [MonitoringController::class, 'bulanan_data']);
     });
 
-    Route::prefix('payroll')->middleware('role:direktur,admin,sdm')->group(function(){
-        Route::get('/', [PayrollController::class, 'index']);
+    // Self-service slip gaji (semua role login)
+    Route::prefix('payroll')->group(function(){
         Route::get('/list', [PayrollController::class, 'PayrollByUser']);
         Route::get('/download/{id}', [PayrollController::class, 'download']);
+        Route::post('/verify-password', [PayrollController::class, 'verify_password']);
+    });
+
+    // Manajemen payroll (admin/SDM)
+    Route::prefix('payroll')->middleware('role:direktur,admin,sdm')->group(function(){
+        Route::get('/', [PayrollController::class, 'index']);
         Route::get('/data/{id}/{unit?}', [PayrollController::class, 'data']);
         Route::post('/generate/{id}', [PayrollController::class, 'generate']);
         Route::post('/update/{id}', [PayrollController::class, 'uploadSlip']);
-        Route::post('/verify-password', [PayrollController::class, 'verify_password']);
-
     });
     Route::prefix('periode')->middleware('role:direktur,admin,sdm')->group(function(){
         Route::get('/', [PeriodController::class, 'data']);

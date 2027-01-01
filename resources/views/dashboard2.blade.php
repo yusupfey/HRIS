@@ -110,6 +110,27 @@
                     @endif
                 </div>
 
+                <div class="d-flex gap-3 mb-3 flex-wrap">
+                    <div class="card-custom px-3 py-2 d-flex align-items-center gap-2">
+                        <div class="icon-circle bg-primary bg-opacity-10 text-primary" style="width:34px;height:34px;font-size:16px;">
+                            <i class="bx bx-calendar-check"></i>
+                        </div>
+                        <div>
+                            <div class="text-muted" style="font-size:11px;line-height:1;">Jatah Cuti</div>
+                            <div class="fw-bold text-dark" style="font-size:16px;line-height:1.2;">{{ $jatahCuti ?? 0 }}</div>
+                        </div>
+                    </div>
+                    <div class="card-custom px-3 py-2 d-flex align-items-center gap-2">
+                        <div class="icon-circle bg-success bg-opacity-10 text-success" style="width:34px;height:34px;font-size:16px;">
+                            <i class="bx bx-calendar-minus"></i>
+                        </div>
+                        <div>
+                            <div class="text-muted" style="font-size:11px;line-height:1;">Sisa Cuti</div>
+                            <div class="fw-bold text-dark" style="font-size:16px;line-height:1.2;">{{ $sisaCuti ?? 0 }}</div>
+                        </div>
+                    </div>
+                </div>
+
                 @if($pendingApprovals > 0)
                     <div class="alert alert-warning alert-dismissible fade show d-flex align-items-center" role="alert" style="z-index: 10;">
                         <i class="bx bx-bell fs-5 me-2"></i>
@@ -227,11 +248,11 @@
                 </div>
                 
             </div>
+
             <div class="col-md-12">
                 <div class="card-custom p-4 my-3">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h6 class="fw-bold text-dark mb-0"><i class="bx bx-receipt text-primary me-2"></i>Slip Gaji Terakhir</h6>
-                        <a href="/payslip" class="text-primary small fw-semibold text-decoration-none">Lihat Semua</a>
                     </div>
                     <div id="listPayroll"></div>
                 </div>
@@ -1061,7 +1082,7 @@
             let uuid = '{{$uuid ?? ""}}'; 
             if(uuid !== ""){
                 $.ajax({
-                    url: "/api/get/today_schd/"+uuid,
+                    url: "/dashboard/today-schd",
                     method: 'get',
                     headers: { 'X-CSRF-TOKEN': token },
                     success: function(res) {

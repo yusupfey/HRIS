@@ -113,10 +113,12 @@ class EmployeeController extends Controller
     {
 
         $employee = Employee::where('uuid', $uuid)->firstOrFail();
+        $this->pastikanBolehUbah($employee);
         $unit = Unit::get();
         return view('employees.edit', [
             'employee' => $employee,
             'units' => $unit,
+            'bolehKelola' => $this->bolehKelola(),
         ]);
     }
 
@@ -131,6 +133,9 @@ class EmployeeController extends Controller
             'photo' => 'nullable|image|max:2048'
         ]);
 
+        // Cek hak akses di luar try supaya 403 tidak berubah jadi pesan gagal biasa
+        $this->pastikanBolehUbah(Employee::findOrFail($id));
+
         DB::beginTransaction();
         try {
             $employee = Employee::findOrFail($id);
@@ -142,9 +147,12 @@ class EmployeeController extends Controller
             $employee->alamat = $request->alamat;
             $employee->jenis_kelamin = $request->jenis_kelamin;
             $employee->no_telp = $request->no_telp;
-            $employee->jatah_cuti = $request->jatah_cuti;
-            $employee->is_wfa = $request->is_wfa;
-            $employee->id_unit = $request->id_unit;
+            // Data kepegawaian hanya boleh diubah admin/direktur/SDM
+            if ($this->bolehKelola()) {
+                $employee->jatah_cuti = $request->jatah_cuti;
+                $employee->is_wfa = $request->is_wfa;
+                $employee->id_unit = $request->id_unit;
+            }
 
             // 🔥 Handle upload photo
             if ($request->hasFile('photo')) {
@@ -194,6 +202,22 @@ class EmployeeController extends Controller
         }
     }
     
+    private function bolehKelola(): bool
+    {
+        $role = strtolower(trim((string) auth()->user()->role));
+
+        return in_array($role, ['admin', 'direktur', 'sdm'], true);
+    }
+
+    private function pastikanBolehUbah(Employee $employee): void
+    {
+        abort_unless(
+            $this->bolehKelola() || $employee->uuid === auth()->user()->uuid,
+            403,
+            'Anda hanya boleh mengubah data sendiri.'
+        );
+    }
+
     public function destroy($id)
     {
             try {

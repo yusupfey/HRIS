@@ -19,10 +19,10 @@ if (!function_exists('getMenus')) {
         $role = strtolower(trim((string) $user->role));
 
         $allowedHeaderIds = match ($role) {
-            'direktur', 'admin' => [1, 2, 3, 4, 5, 12, 13, 14, 17],
-            'sdm'        => [1, 2, 3, 4, 5, 12, 13, 14, 17],
-            'kepala_unit' => [1, 3, 4, 5, 12],
-            default       => [1, 3, 4, 12], // karyawan
+            'direktur', 'admin' => [1, 2, 3, 4, 5, 12, 13, 14, 17, 22],
+            'sdm'        => [1, 2, 3, 4, 5, 12, 13, 14, 17, 22],
+            'kepala_unit' => [1, 2, 3, 4, 5, 12, 22],
+            default       => [1, 3, 4, 12, 22], // karyawan
         };
 
         return DB::table('menus')
@@ -51,6 +51,7 @@ if (!function_exists('getSubMenu')) {
         $allowedChildIds = match ($role) {
             'direktur', 'admin' => null, // semua sub-menu
             'sdm'      => [2 => [6, 9, 10, 11], 13 => [19, 20], 14 => [15, 16, 21]],
+            'kepala_unit' => [2 => [10]], // hanya Jadwal karyawan di Master
             default    => [],
         };
 

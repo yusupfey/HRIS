@@ -174,7 +174,8 @@ class IzinController extends Controller
     public function getupdate($id)
 {
    
-    $izin = Izin::find($id);
+    $izin = Izin::findOrFail($id);
+    abort_unless($izin->uuid_karyawan === auth()->user()->uuid, 403, 'Bukan pengajuan Anda.');
     // dd($izin);
     // $reference=DB::table('references')->where('id',7)->get();
 // dd($reference);
@@ -200,6 +201,7 @@ public function update(Request $request, $id)
 
     // Update data cuti
     $izin = izin::findOrFail($id);
+    abort_unless($izin->uuid_karyawan === auth()->user()->uuid, 403, 'Bukan pengajuan Anda.');
     // $izin->uuid_karyawan = $request->uuid_karyawan;
     $izin->start_time = $request->start_time;
     $izin->end_time = $request->end_time;
@@ -210,7 +212,8 @@ public function update(Request $request, $id)
     return redirect('/izin')->with('success', 'Data cuti berhasil diperbarui!');
 }
 public function hapus($izin){
-    $izin = Izin::find($izin);
+    $izin = Izin::findOrFail($izin);
+    abort_unless($izin->uuid_karyawan === auth()->user()->uuid, 403, 'Bukan pengajuan Anda.');
       if($izin){
         Approve::where('id_permohonan', $izin->id)->delete();
         $izin->delete();
