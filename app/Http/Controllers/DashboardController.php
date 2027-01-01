@@ -46,6 +46,15 @@ class DashboardController extends Controller
 
         $user = Employee::where('uuid',Session::get('uuid'))->first();
 
+        // Jatah & sisa cuti tahunan (pemakai role karyawan/kepala_unit/sdm/admin)
+        $jatahCuti = 0;
+        $sisaCuti = 0;
+        if ($user) {
+            $cutiData = \App\Http\Controllers\cutiController::sisaCutiTahunan($uuid);
+            $jatahCuti = $cutiData['jatah'] ?? 0;
+            $sisaCuti = $cutiData['sisa'] ?? 0;
+        }
+
         // Pending approval count for approver roles
         $role = strtolower(trim((string) ($user->role ?? Auth::user()->role ?? '')));
         $pendingApprovals = 0;
@@ -63,7 +72,7 @@ class DashboardController extends Controller
                 ->count();
         }
     
-        return view('dashboard2', compact('data', 'masuk', 'absen', 'pulang', 'checkin', 'checkout', 'noabsen','uuid',  'user', 'pendingApprovals', 'role'));
+        return view('dashboard2', compact('data', 'masuk', 'absen', 'pulang', 'checkin', 'checkout', 'noabsen','uuid', 'user', 'pendingApprovals', 'role', 'jatahCuti', 'sisaCuti'));
     }
 
     

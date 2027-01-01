@@ -19,7 +19,7 @@ class HisController extends Controller
         $employees = User::all();
         $Unit = Unit::all();
         // dd($employees);
-        $url = 'http://196.169.66.35/api/data/karyawan';
+        $url = 'http://100.111.97.2/api/data/karyawan';
         $ch = curl_init($url);
     
         
@@ -46,7 +46,7 @@ class HisController extends Controller
         return view('users.index', compact('employees','HISKaryawan', 'Unit'));
     }
    public function get_patient(Request $request, $flag){
-    $url = 'http://196.169.66.35/api/data/dokter/pasient/'.$flag;
+    $url = 'http://100.111.97.2/api/data/dokter/pasient/'.$flag;
     $ch = curl_init($url);
 
     //setup request to send json via POST
@@ -81,7 +81,7 @@ class HisController extends Controller
     
    }
    public function get_counter(Request $request){
-    $url = 'http://196.169.66.35/api/data/dokter/get_counter';
+    $url = 'http://100.111.97.2/api/data/dokter/get_counter';
     $ch = curl_init($url);
 
     //setup request to send json via POST
@@ -116,7 +116,7 @@ class HisController extends Controller
     
    }
    public function profile(Request $request){
-    $url = 'http://196.169.66.35/api/data/dashboard/profile';
+    $url = 'http://100.111.97.2/api/data/dashboard/profile';
     $ch = curl_init($url);
 
     //setup request to send json via POST
@@ -151,7 +151,7 @@ class HisController extends Controller
     
    }
    public function get_data_patient(Request $request, $section, $nameid){
-    $url = 'http://196.169.66.35/api/data/dashboard_patient/tab/'.$section.'/'.$nameid.'';
+    $url = 'http://100.111.97.2/api/data/dashboard_patient/tab/'.$section.'/'.$nameid.'';
     $ch = curl_init($url);
 
     //setup request to send json via POST
@@ -205,7 +205,7 @@ class HisController extends Controller
             // ==========================================================
             if (!empty($karyawan->Foto)) {
                 try {
-                    $baseUrl = 'http://196.169.66.35/';
+                    $baseUrl = 'http://100.111.97.2/';
                     $imageUrl = $baseUrl . $karyawan->Foto;
 
                     $response = Http::get($imageUrl);
@@ -341,7 +341,7 @@ class HisController extends Controller
     }
 
     public function get_patient_list($flag, Request $request){
-    $url = 'http://196.169.66.35/api/data/nurse/patient/'.$flag;
+    $url = 'http://100.111.97.2/api/data/nurse/patient/'.$flag;
     $ch = curl_init($url);
     $uuid = $request->user()->uuid;
     $unit = Employee::with(['unit'])->where('uuid', $uuid)->first();
@@ -403,7 +403,7 @@ class HisController extends Controller
    }
     public function deliver_confirm(Request $request)
     {
-        $url = "http://196.169.66.35/api/farmasi/udd/deliver_confirm";
+        $url = "http://100.111.97.2/api/farmasi/udd/deliver_confirm";
 
         $res = $this->curlPost($url, $request->all());
         // return response()->json([$url,$request->all()]);

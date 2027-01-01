@@ -184,7 +184,7 @@
 
                             <div class="col-md-6">
                                 <label for="id_unit" class="form-label">Unit / Divisi Kerja <span class="text-danger">*</span></label>
-                                <select name="id_unit" id="id_unit" class="form-select" required>
+                                <select name="id_unit" id="id_unit" class="form-select" required @disabled(!$bolehKelola)>
                                     <option value="" disabled>Pilih Unit...</option>
                                     @foreach($units ?? [] as $u)
                                         <option value="{{ $u->id }}" {{ old('id_unit', $employee->id_unit) == $u->id ? 'selected' : '' }}>
@@ -197,14 +197,14 @@
                             <div class="col-md-6">
                                 <label for="jatah_cuti" class="form-label">Jatah Cuti Tersedia <span class="text-danger">*</span></label>
                                 <div class="input-group">
-                                    <input id="jatah_cuti" class="form-control" type="number" name="jatah_cuti" value="{{ old('jatah_cuti', $employee->jatah_cuti) }}" required>
+                                    <input id="jatah_cuti" class="form-control" type="number" name="jatah_cuti" value="{{ old('jatah_cuti', $employee->jatah_cuti) }}" required @disabled(!$bolehKelola)>
                                     <span class="input-group-text bg-light text-muted border-start-0" style="border-radius: 0 10px 10px 0;">Hari</span>
                                 </div>
                             </div>
 
                             <div class="col-md-6">
                                 <label for="is_wfa" class="form-label">Sistem Kerja</label>
-                                <select id="is_wfa" name="is_wfa" class="form-select">
+                                <select id="is_wfa" name="is_wfa" class="form-select" @disabled(!$bolehKelola)>
                                     <option value="0" {{ old('is_wfa', $employee->is_wfa) == 0 ? 'selected' : '' }}>WFO (Work From Office)</option>
                                     <option value="1" {{ old('is_wfa', $employee->is_wfa) == 1 ? 'selected' : '' }}>WFA (Work From Anywhere)</option>
                                 </select>

@@ -553,7 +553,7 @@ class MonitoringController extends Controller
             SUM(CASE WHEN remark = 'Telat' THEN 1 ELSE 0 END) AS total_telat
         FROM absen
         WHERE in_date >= DATE_SUB(CURDATE(), INTERVAL 12 MONTH)
-            AND uuid_karyawan = '$uuid'
+            AND uuid_karyawan = ?
         GROUP BY DATE_FORMAT(in_date, '%Y-%m')
         )
         SELECT 
@@ -562,7 +562,7 @@ class MonitoringController extends Controller
         COALESCE(ra.total_telat, 0) AS total_telat
         FROM bulan_terakhir bt
         LEFT JOIN rekap_absen ra ON bt.bulan = ra.bulan
-        ORDER BY bt.bulan ASC");
+        ORDER BY bt.bulan ASC", [$uuid]);
 
         return $cartKedatangan;
     }

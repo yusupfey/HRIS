@@ -57,53 +57,46 @@ public function getunit($getUnit, $arr = []){
 }
 public function tukarshift()
 {
-    // Ambil data yang sedang login
     $uuid = Auth::user()->uuid;
-    $employeess = Employee::where('uuid', $uuid)->first();
-    
-    // Ambil karyawan pengganti berdasarkan id_unit
+    $employeess = Employee::where('uuid', $uuid)->firstOrFail();
+    $role = strtolower(trim((string) Auth::user()->role));
+
     $karyawan_pengganti = Employee::with(['workschedules.shift'])
-        ->where('id_unit', $employeess->id_unit) // Mengambil data karyawan dalam satu unit
+        ->where('id_unit', $employeess->id_unit)
         ->where('uuid', '!=', $employeess->uuid)
         ->get();
-    
-    // Ambil shift
+
     $shift = Shift::all();
     $tahun = date('Y');
     $bulan = date('m');
-    
-    // Ambil jadwal kerja untuk karyawan saat ini
+
     $workSchedules = workscheadules::with('shift')
         ->select('tanggal', 'shift_id')
         ->where('uuid_employees', $uuid)
         ->whereMonth('tanggal', $bulan)
         ->whereYear('tanggal', $tahun)
         ->get();
-    
-    // Ambil jadwal pengganti berdasarkan bulan dan tahun
+
     $pengganti = workscheadules::with('shift')
         ->select('uuid_employees', 'tanggal', 'shift_id')
         ->whereMonth('tanggal', $bulan)
         ->whereYear('tanggal', $tahun)
         ->get();
-    
-    // Ambil data karyawan
+
     $karyawan = DB::table('employees as e')
         ->join('units as u', 'e.id_unit', '=', 'u.id')
         ->select('e.id AS employee_id', 'e.uuid', 'u.id AS unit_id', 'u.name AS unit_name', 'u.kepala_unit', 'u.id_head_unit')
         ->where('e.uuid', $uuid)
         ->first();
-    
-    
-    
-    // Ambil unit jika karyawan ditemukan
+
+    $units = collect();
+    $unitName = $karyawan->unit_name ?? '-';
     if ($karyawan) {
-        $units = collect((new ubahjadwalcontroller)->getunit($karyawan->unit_id))->where('id', '!=', 1);
+        $units = collect((new UbahJadwalController)->getunit($karyawan->unit_id))->where('id', '!=', 1);
     }
-    
-    // Return ke view dengan semua data yang diperlukan
+
     return view('ubahjadwal.tukarshift', [
-        'units' => $units, 
+        'units' => $units,
         'employees' => $karyawan_pengganti,
         'employeess' => $employeess,
         'karyawan_pengganti' => $karyawan_pengganti,
@@ -113,6 +106,8 @@ public function tukarshift()
         'shift' => $shift,
         'karyawan' => $karyawan,
         'pengganti' => $pengganti,
+        'role' => $role,
+        'unitName' => $unitName,
     ]);
 }
 
@@ -120,7 +115,6 @@ public function tukarshift()
 
 public function store(Request $request)
 {
-    
     $request->validate([
         "uuid_pengganti" => "required",
         "tanggal_perubahan" => "required",
@@ -128,33 +122,65 @@ public function store(Request $request)
         "shift_pengganti" => "required",
         "alasan" => "required",
     ]);
+
     $uuid = Auth::user()->uuid;
     $employee = DB::table('employees')
         ->where('uuid', $uuid)
         ->first();
 
-    if ($employee) {
-    
-        $ubahjadwal = ubahjadwal::create([
-            'uuid_pemohon' => $uuid,
-            'uuid_pengganti' => $request->input('uuid_pengganti'),
-            'tanggal_perubahan' => $request->input('tanggal_perubahan'),
-            'shift_awal' => $request->input('shift_awal'), 
-            'shift_pengganti' => $request->input('shift_pengganti'),
-            'keterangan' => $request->input('alasan'), 
-            'status' => $request->input('status') ?? 0,
-        ]);
+    $role = strtolower(trim((string) Auth::user()->role));
 
-        $ubahjadwal = ubahjadwal::latest()->first();
-        for ($i=0; $i < count($request->persetujuan); $i++) {
-    
+    // karyawan wajib memilih kepala unit (step 1) sebelum SDM (step 2)
+    if ($role === 'karyawan') {
+        $request->validate([
+            'persetujuan' => 'required|array|min:1',
+            'persetujuan.*' => 'string',
+        ]);
+    }
+
+    if (!$employee) {
+        return redirect()->back()->with('error', 'Data karyawan tidak ditemukan.');
+    }
+
+    $ubahjadwal = ubahjadwal::create([
+        'uuid_pemohon' => $uuid,
+        'uuid_pengganti' => $request->input('uuid_pengganti'),
+        'tanggal_perubahan' => $request->input('tanggal_perubahan'),
+        'shift_awal' => $request->input('shift_awal'),
+        'shift_pengganti' => $request->input('shift_pengganti'),
+        'keterangan' => $request->input('alasan'),
+        'status' => $request->input('status') ?? 0,
+    ]);
+
+    $requester = Auth::user();
+    $isKepalaUnit = $role === 'kepala_unit';
+
+    if ($isKepalaUnit) {
+        // kepala unit -> langsung SDM (step 2)
+        Approve::create([
+            'id_permohonan' => $ubahjadwal->id,
+            'jenis_permohonan' => 2,
+            'uuid_atasan' => null,
+            'approval_step' => 2,
+        ]);
+    } else {
+        // karyawan -> kepala_unit (step 1) lalu SDM (step 2), tanpa mengunci urutan
+        // kepala_unit dari form persetujuan
+        $kepala_uuids = $request->persetujuan ?? [];
+        for ($i = 0; $i < count($kepala_uuids); $i++) {
             Approve::create([
                 'id_permohonan' => $ubahjadwal->id,
                 'jenis_permohonan' => 2,
-                'uuid_atasan' => $request->persetujuan[$i],
+                'uuid_atasan' => $kepala_uuids[$i],
+                'approval_step' => 1,
             ]);
         }
-    
+        Approve::create([
+            'id_permohonan' => $ubahjadwal->id,
+            'jenis_permohonan' => 2,
+            'uuid_atasan' => null,
+            'approval_step' => 2,
+        ]);
     }
 
     return redirect()->route('ubahjadwal.index', ['uuid' => $uuid])->with('success', 'Tukar shift berhasil diajukan.');
@@ -165,7 +191,8 @@ public function getform($id)
 {
   
     $uuid = Auth::user()->uuid;
-    $ubahjadwal = ubahjadwal::find($id);
+    $ubahjadwal = ubahjadwal::findOrFail($id);
+    abort_unless($ubahjadwal->uuid_pemohon === auth()->user()->uuid, 403, 'Bukan pengajuan Anda.');
     // dd($ubahjadwal);
     $shifts = Shift::find($ubahjadwal->shift_awal);
     $reference = DB::table('references')->get();
@@ -210,10 +237,11 @@ public function update(Request $request, $id)
     ]);
 
     // Cari data ubahjadwal berdasarkan id
-    $ubahjadwal = ubahjadwal::find($id);
+    $ubahjadwal = ubahjadwal::findOrFail($id);
+    abort_unless($ubahjadwal->uuid_pemohon === auth()->user()->uuid, 403, 'Bukan pengajuan Anda.');
 
     // Update data ubahjadwal dengan input dari form
-    $ubahjadwal->uuid_pemohon = $request->uuid_pemohon;
+    // uuid_pemohon tidak diubah: tetap milik yang mengajukan
     $ubahjadwal->uuid_pengganti = $request->uuid_pengganti;
     $ubahjadwal->keterangan = $request->keterangan;
     $ubahjadwal->tanggal_perubahan = $request->tanggal_perubahan;
@@ -222,14 +250,15 @@ public function update(Request $request, $id)
     $ubahjadwal->save();
 
     // Redirect ke halaman index dengan pesan sukses
-    return redirect()->route('ubahjadwal.index')
+    return redirect()->route('ubahjadwal.index', ['uuid' => $ubahjadwal->uuid_pemohon])
         ->with('success', 'Data  berhasil diperbarui!');
 }
 
 
 
 public function hapus($ubahjadwal){
-    $ubahjadwal = ubahjadwal::find($ubahjadwal);
+    $ubahjadwal = ubahjadwal::findOrFail($ubahjadwal);
+    abort_unless($ubahjadwal->uuid_pemohon === auth()->user()->uuid, 403, 'Bukan pengajuan Anda.');
     // dd($ubahjadwal);
       if($ubahjadwal){
         Approve::where('id_permohonan', $ubahjadwal->id)->delete();

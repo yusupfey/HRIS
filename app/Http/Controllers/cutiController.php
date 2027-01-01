@@ -245,7 +245,8 @@ class cutiController extends Controller
     public function formupdatee($id)
     {
     
-        $cuti = Cuti::find($id);
+        $cuti = Cuti::findOrFail($id);
+        abort_unless($cuti->uuid_karyawan === auth()->user()->uuid, 403, 'Bukan pengajuan Anda.');
         $cuti->tanggal = Carbon::parse($cuti->tanggal)->format('Y-m-d');
 
         $d_cuti = d_cuti::where('id_cuti', $id)->get();
@@ -275,7 +276,8 @@ class cutiController extends Controller
         ]);
 
         // Update data cuti
-        $cuti = Cuti::find($id);
+        $cuti = Cuti::findOrFail($id);
+        abort_unless($cuti->uuid_karyawan === auth()->user()->uuid, 403, 'Bukan pengajuan Anda.');
         $cuti->jenis_cuti = $request->jenis_cuti;
         $cuti->tanggal = $request->tanggal;
         $cuti->keterangan = $request->keterangan;
@@ -297,7 +299,8 @@ class cutiController extends Controller
     public function hapus($cuti)
     {
         // Temukan data cuti berdasarkan ID
-        $cuti = Cuti::find($cuti);
+        $cuti = Cuti::findOrFail($cuti);
+        abort_unless($cuti->uuid_karyawan === auth()->user()->uuid, 403, 'Bukan pengajuan Anda.');
         if ($cuti) {
             
             Approve::where('id_permohonan', $cuti->id)->delete();
@@ -307,10 +310,6 @@ class cutiController extends Controller
 
             return redirect('/cuti')
                 ->with('success', 'Pengajuan berhasil di Cancel');
-        }
-        $cuti = Cuti::where('uuid_karyawan', '<', Carbon::now()->subDays(1))->get();
-        foreach ($cuti as $post) {
-            $post->delete();
         }
     }
     static function sisaCutiTahunan($uuid){

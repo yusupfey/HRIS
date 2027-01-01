@@ -20,6 +20,7 @@ class MenuSeeder extends Seeder
             ['header_id'=>null,'name'=>"Cuti",'href'=>"/cuti",'icon'=>'bx bxs-calendar','order'=>'0'],
             ['header_id'=>null,'name'=>"Izin",'href'=>"/izin",'icon'=>'bx bx-highlight','order'=>'0'],
             ['header_id'=>null,'name'=>"Approve",'href'=>"/approve",'icon'=>'bx bx-message-square-check','order'=>'0'],
+            ['header_id'=>null,'name'=>"Tukar Dinas",'href'=>"/tukarshift",'icon'=>'bx bx-shuffle','order'=>'8'],
         ];
         Menu::insert($header);
         $masterId = Menu::where('name','Master')->whereNull('header_id')->value('id');
