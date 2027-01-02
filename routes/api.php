@@ -63,7 +63,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::prefix('payroll')->group(function () {
         Route::get('/list', [PayrollController::class, 'PayrollByUserApi']);
-        Route::get('/download', [PayrollController::class, 'downloadApi']);
+        Route::get('/download/{id?}', [PayrollController::class, 'downloadApi']);
         Route::post('/verify-password/{id}', [PayrollController::class, 'verify_passwordApi']);
     });
 
