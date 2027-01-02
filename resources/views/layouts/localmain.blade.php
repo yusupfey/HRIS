@@ -264,6 +264,13 @@
 
     <main id="main" class="main" style="min-height: 100vh;">
         
+        @if (auth()->check() && \App\Http\Middleware\EnsurePasswordChanged::masihBawaan(auth()->user()))
+            <div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2" role="alert">
+                <span><i class="bi bi-exclamation-triangle me-1"></i> Password Anda masih bawaan. Segera ubah password.</span>
+                <a href="{{ route('password.wajib') }}" class="btn btn-sm btn-warning">Ubah Password</a>
+            </div>
+        @endif
+
         {{ $slot }}
 
     </main>

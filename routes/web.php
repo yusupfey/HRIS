@@ -42,6 +42,13 @@ Route::middleware('auth')->group(function () {
     });
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::post('/change-password', [UserProfileController::class, 'UbahPassword']);
+    Route::view('/ganti-password', 'auth.ganti-password')->name('password.wajib');
+    // Lewati hanya berlaku untuk sesi ini; login berikutnya diminta lagi
+    Route::post('/lewati-ganti-password', function () {
+        session(['lewati_ganti_password' => true]);
+
+        return redirect()->route('dashboard');
+    })->name('password.lewati');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });

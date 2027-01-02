@@ -73,9 +73,11 @@
 
         <div class="card-profile-clean">
             <div class="profile-cover">
+                @if ($employee->exists)
                 <a href="{{ route('employees.edit', $employee->uuid) }}" class="btn-edit-profile">
                     <i class="bx bx-pencil me-1"></i> Edit Profil
                 </a>
+                @endif
                 <div class="profile-pic-wrapper">
                     <img src="{{$employee->photo == null ? asset('assets/img/img-user.png') : asset('storage/' . $employee->photo)}}" class="profile-pic" alt="Foto Profil">
                 </div>

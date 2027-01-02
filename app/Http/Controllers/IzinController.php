@@ -131,7 +131,8 @@ class IzinController extends Controller
                 'start_time' => $request->input('starttime'),
                 'end_time' => $request->input('endtime'),
                 'alasan' => $request->input('alasan'),  
-                'notelpon' => $request->input('notelp'),
+                // kolom wajib di database, sedangkan di form boleh kosong
+                'notelpon' => $request->input('notelp') ?? '',
                 'status' => 0, // Status default
                 'alamat' =>'',
             ]);

@@ -113,7 +113,7 @@
                     <i class="bx bx-save me-1"></i> Simpan Perubahan Role
                 </button>
                 @foreach ($employees as $employee)
-                    <input type="hidden" name="updates[{{ $employee->id }}]" value="{{ $employee->role }}">
+                    <input type="hidden" name="updates[{{ $employee->id }}]" value="{{ $employee->role }}" data-current="{{ $employee->role }}">
                 @endforeach
             </form>
 
@@ -401,17 +401,22 @@
             });
 
             // 4b. update hidden input for role form
+            // Dropdown role ada di tabel (di luar form), dan DataTables hanya menaruh
+            // halaman yang sedang tampil di DOM. Perubahan dihitung dari input hidden.
+            function changedRoles() {
+                return Array.from(document.querySelectorAll('#roleUpdateForm input[data-current]'))
+                    .filter(input => input.value !== input.dataset.current);
+            }
+
             window.updateRoleHidden = function(selectEl) {
                 const id = selectEl.dataset.id;
                 const hidden = document.querySelector('#roleUpdateForm input[name="updates[' + id + ']"]');
                 if (hidden) hidden.value = selectEl.value;
-                const hasChange = Array.from(document.querySelectorAll('.role-select')).some(sel => sel.value !== sel.dataset.current);
-                document.getElementById('saveAllRolesBtn').classList.toggle('d-none', !hasChange);
+                document.getElementById('saveAllRolesBtn').classList.toggle('d-none', !changedRoles().length);
             };
 
             document.getElementById('roleUpdateForm').addEventListener('submit', function(e) {
-                const changed = Array.from(document.querySelectorAll('#roleUpdateForm .role-select'))
-                    .filter(sel => sel.value !== sel.dataset.current);
+                const changed = changedRoles();
                 if (!changed.length) {
                     e.preventDefault();
                     return;

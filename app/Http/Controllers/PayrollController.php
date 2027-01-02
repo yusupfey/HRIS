@@ -312,7 +312,8 @@ class PayrollController extends Controller
     }
     public function downloadApi(Request $request)
     {
-        $uuid = $request->route('id');
+        // id slip bisa dikirim di alamat (/download/{id}) atau sebagai ?id=
+        $uuid = $request->route('id') ?? $request->query('id') ?? $request->query('uuid');
         $user = $request->user()->uuid;
         $payroll = Payroll::with(['employee'])
             ->where('uuid', $uuid)

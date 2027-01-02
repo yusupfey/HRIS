@@ -60,7 +60,8 @@ class newemployeesController extends Controller
                     'uuid' => $uuid,
                     'name' => $request->name,
                     'username' => $request->username,
-                    'email' => $request->email,
+                    // kolom wajib dan unik; alamat pengganti ini tidak bisa menerima surel
+                    'email' => $request->input('email') ?? "$uuid@hris.invalid",
                     'password' => Hash::make('123456'),
                     // kolom wajib; boleh kosong kalau nomor karyawan belum ada
                     'Emp_GID' => $request->input('emp_gid') ?? '',

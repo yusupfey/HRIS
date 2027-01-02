@@ -29,6 +29,7 @@ class authMobileController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Berhasil',
+                'must_change_password' => \App\Http\Middleware\EnsurePasswordChanged::masihBawaan($user),
                 'data' => [
                     'login_id' => $user->uuid,
                     'user_code' => $user->username,
@@ -76,6 +77,13 @@ class authMobileController extends Controller
             return response()->json([
                 'code'=>400,
                 'message'=>"Data harus diisi",
+            ],400);
+        }
+
+        if(strlen($request->new_password) < 8){
+            return response()->json([
+                'code'=>400,
+                'message'=>"Password baru minimal 8 karakter",
             ],400);
         }
 

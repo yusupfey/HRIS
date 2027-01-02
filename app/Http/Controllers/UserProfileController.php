@@ -23,7 +23,9 @@ class UserProfileController extends Controller
     public function index()
     {
         $user = Auth::user();
-        $employee = Employee::with('UserUnit')->where('uuid', $user->uuid)->first();
+        // akun tanpa data karyawan tetap bisa membuka profil (data tidak disimpan)
+        $employee = Employee::with('UserUnit')->where('uuid', $user->uuid)->first()
+            ?? (new Employee())->forceFill(['uuid' => $user->uuid, 'name' => $user->name]);
         // dd($user);
         return view('profile', compact('user', 'employee'));
     }
